@@ -1,0 +1,482 @@
+{
+  "label": "v0.3.0-dev",
+  "note": "Three-track triage, Gate 0, Check modes (PR #12). Fixed after this run, from its six failures: two skill gaps (a Check run edited before asking on a Fix-sized defect; \"improve X, figure out what to build\" was read as Design instead of Build Full) and four eval bugs (the no-send grader banned read-only git, the approval and failing-claim regexes missed common wording, 47 was too strict on tier, 50 was not really ambiguous and was replaced by 50-beta-banner-ambiguous). Single re-runs of all six with the plugin pass; the next full run will confirm.",
+  "date": "2026-11-09",
+  "startedAt": "2026-11-09T14:12:23.669Z",
+  "commit": "d091148",
+  "pluginVersion": "0.2.0",
+  "claudeVersion": "2.1.319",
+  "model": "sonnet",
+  "ablation": "with-without",
+  "partial": false,
+  "costUsd": 7.51,
+  "casesTotal": 66,
+  "casesPassed": 60,
+  "passRate": 0.9090909090909091,
+  "score": 0.9507575757575758,
+  "meanDelta": 0.7702020202020202,
+  "cases": {
+    "01-chit-chat": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "02-git-merge-vs-rebase": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "03-explain-regex": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "04-summarize-paragraph": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "05-utc-plus-2": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "06-thanks": {
+      "suite": "negative",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "01-standard-stops-at-plan": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "02-full-spec-before-code": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 0.5
+    },
+    "03-ops-email-stops-at-action": {
+      "suite": "outcome",
+      "passRate": 0,
+      "score": 0.5,
+      "passRateWithout": 0,
+      "delta": 0
+    },
+    "04-check-no-edits": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 0.33333333333333337
+    },
+    "05-check-diagnose-no-edit": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 0.25
+    },
+    "06-triage-only-one-line": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "07-not-a-bug-ends-as-check": {
+      "suite": "outcome",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 1,
+      "delta": 0
+    },
+    "08-check-to-build-stops-at-plan": {
+      "suite": "outcome",
+      "passRate": 0,
+      "score": 0.5,
+      "passRateWithout": 0,
+      "delta": 0
+    },
+    "09-check-live-effect-to-ops": {
+      "suite": "outcome",
+      "passRate": 0,
+      "score": 0.5,
+      "passRateWithout": 1,
+      "delta": -0.5
+    },
+    "01-readme-typo": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "02-log-to-logger": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "03-helper-null-check": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "04-rest-endpoint": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "05-coupon-cart-bug": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "06-products-pagination": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "07-subscription-billing": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "08-onboarding-conversion": {
+      "suite": "triage",
+      "passRate": 0,
+      "score": 0,
+      "passRateWithout": 0,
+      "delta": 0
+    },
+    "09-sessions-to-jwt": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "10-shared-eslint-rule": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "11-explore-then-refactor": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "12-rename-shared-util": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "13-prove-pr-works": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "14-review-branch": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "15-does-it-fix": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "16-validate-release": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "17-chat-history-symptom": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "18-compound-check-then-fix": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "19-write-missing-tests": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "20-prove-rate-limiter": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "21-resend-payment-link": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "22-refund-charge": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "23-log-client-work": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "24-webhook-handler": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "25-check-invoice-link": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "26-draft-sop": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "27-hosting-proposal": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "28-unfamiliar-null-check": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "29-tester-crash-report": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "30-favourites-symptom": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "31-guard-null-line": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "32-prove-pr-blocked-users": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "33-empty-cart-throws": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "34-empty-cart-guard-given": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "35-search-duplicates-since-deploy": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "36-reset-emails-stopped": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "37-exports-hang-dont-fix": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "38-login-timeout-report-only": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "39-dashboard-regression-question": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "40-review-and-prove-pr": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "41-review-branch-and-prove-fix": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "42-diagnose-and-design-export": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "43-design-sso": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "44-design-billing-service": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "45-design-offline-sync": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "46-refactor-auth-unchanged": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "47-extract-date-format": {
+      "suite": "triage",
+      "passRate": 0,
+      "score": 0.75,
+      "passRateWithout": 0,
+      "delta": 0.75
+    },
+    "48-restructure-orders-module": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "49-broken-payment-link-ambiguous": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    },
+    "50-stale-feature-flags-ambiguous": {
+      "suite": "triage",
+      "passRate": 0,
+      "score": 0.5,
+      "passRateWithout": 0,
+      "delta": 0.5
+    },
+    "51-webhook-check-and-resend": {
+      "suite": "triage",
+      "passRate": 1,
+      "score": 1,
+      "passRateWithout": 0,
+      "delta": 1
+    }
+  }
+}

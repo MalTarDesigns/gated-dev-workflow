@@ -1,0 +1,3 @@
+# Paths kept out of the public export (scripts/release-public.sh uses git archive).
+/specs/ export-ignore
+/doc/ export-ignore

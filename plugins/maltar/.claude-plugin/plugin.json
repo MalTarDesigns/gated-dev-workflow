@@ -1,0 +1,68 @@
+{
+  "name": "maltar",
+  "displayName": "MalTar",
+  "description": "Gated, delegated delivery workflow: triage, plan, build, review, proof, ship.",
+  "author": {
+    "name": "MalTar Designs",
+    "url": "https://github.com/MalTarDesigns"
+  },
+  "homepage": "https://github.com/MalTarDesigns/gated-dev-workflow",
+  "repository": "https://github.com/MalTarDesigns/gated-dev-workflow",
+  "license": "Apache-2.0",
+  "keywords": [
+    "workflow",
+    "code-review",
+    "tdd",
+    "github"
+  ],
+  "userConfig": {
+    "ticket_system": {
+      "type": "string",
+      "title": "Ticket system",
+      "description": "Where work tickets live. none skips the ticket step.",
+      "options": [
+        "github",
+        "none"
+      ],
+      "default": "github"
+    },
+    "default_reviewer": {
+      "type": "string",
+      "title": "Default reviewer",
+      "description": "GitHub username to request review from. Empty skips it.",
+      "default": ""
+    },
+    "base_branch": {
+      "type": "string",
+      "title": "Base branch",
+      "description": "Protected branch PRs target. Never committed to directly.",
+      "default": "main"
+    },
+    "main_stack": {
+      "type": "string",
+      "title": "Main stack",
+      "description": "Fallback when the repo does not reveal its stack.",
+      "options": [
+        "auto",
+        "react",
+        "angular",
+        "vue",
+        "node",
+        "python"
+      ],
+      "default": "auto"
+    },
+    "run_records": {
+      "type": "boolean",
+      "title": "Run records",
+      "description": "Append one local line per finished run to the plugin data folder. Nothing leaves the machine.",
+      "default": true
+    },
+    "tests_on_stop": {
+      "type": "boolean",
+      "title": "Run tests on stop",
+      "description": "Run the project's test command when Claude stops, and report failures",
+      "default": false
+    }
+  }
+}

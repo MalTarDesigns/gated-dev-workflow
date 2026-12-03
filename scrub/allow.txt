@@ -1,0 +1,6 @@
+# Allowed matches: <path-glob><TAB><ERE><TAB># reason. Every entry needs a reason.
+# The ERE (case-insensitive) is removed from matching lines in matching files before scanning.
+README.md	github\.com/MalTarDesigns(/dev-harness)?	# repository URL
+README.md	MalTarDesigns/dev-harness	# marketplace install command
+plugins/*/.claude-plugin/plugin.json	https://github\.com/MalTarDesigns(/dev-harness)?	# author, homepage and repository URLs
+specs/prelaunch-review/sources/market.md	Notion	# competitor feature list names the Notion product

@@ -1,0 +1,14 @@
+# Public scrub patterns: one ERE per line, matched case-insensitively.
+# Lines starting with # and blank lines are ignored.
+/home/[a-z]+
+/Users/[a-z]+
+(\$HOME|~)/\.claude
+~/workspace
+mcp__claude_ai_
+notion
+Co-Authored-By
+Generated with Claude
+[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}
+\b[0-9]{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) 20[0-9]{2}\b
+\bon 20[0-9]{2}-[0-9]{2}-[0-9]{2}\b
+\bObserved [0-9]{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b

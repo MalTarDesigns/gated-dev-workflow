@@ -1,0 +1,25 @@
+# Security
+
+## Reporting a vulnerability
+
+Please report security problems privately, through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for them.
+
+Say what you found, how to reproduce it, and what an attacker could do with it. We aim to reply within five working days, and to fix confirmed problems in the next release. You are credited in the changelog unless you ask not to be.
+
+## What runs on your machine
+
+The plugin runs with your user's permissions. These are the parts worth reviewing:
+
+| Part | What it does |
+|---|---|
+| `hooks/pretool-guard.sh` | Reads each Bash command before it runs and blocks a short list of dangerous ones, described in the README. It is a pattern check, not a sandbox |
+| `hooks/stop-tests.sh` | Only when `tests_on_stop` is on: runs the project's test suite when Claude finishes a turn |
+| `skills/init/scripts/init.sh` | Writes the files listed in the README into your project, only after you approve each one |
+| `skills/pr-proof/scripts/post-proof.sh` | Edits the open pull request's description through `gh`, and refuses obvious secret patterns |
+| `skills/report/scripts/report.py` | Reads the local run records. It writes nothing |
+
+The plugin has no telemetry. Run records stay in the plugin's local data folder. For isolation beyond the guard, use Claude Code's sandbox (`/sandbox`).
+
+## Supported versions
+
+Only the latest release gets security fixes.
