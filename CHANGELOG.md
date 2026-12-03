@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-03
+
+### Changed
+
+- The marketplace is renamed from `maltar` to `maltar-designs`, so the install id is now `maltar@maltar-designs`. The plugin keeps its name, so `/maltar:work` and every other command are unchanged. `/maltar:init` now writes the new name into a project's `.claude/settings.json`. To switch an existing install, run `claude plugin marketplace remove maltar`, then `claude plugin marketplace add MalTarDesigns/gated-dev-workflow`, then `claude plugin install maltar@maltar-designs`. In a project set up with `/maltar:init`, run it again so its settings name the new marketplace. Run records start in a new data folder, named after the new install id.
+
 ## [0.6.0] - 2026-12-03
 
 First public release.

@@ -1,3 +1,3 @@
-{ "name": "maltar", "owner": { "name": "MalTar Designs" },
+{ "name": "maltar-designs", "owner": { "name": "MalTar Designs" },
   "description": "A gated development workflow plugin for Claude Code: triage, approval gates, review and proof on every PR",
   "plugins": [ { "name": "maltar", "source": "./plugins/maltar", "description": "Gated delivery workflow for Claude Code" } ] }

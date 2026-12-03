@@ -19,6 +19,6 @@ Run records: `${user_config.run_records}` (an unfilled placeholder means the def
 
 2. Show the output as it is. Then add one line on what stands out, such as a track whose runs often miss a stop. If nothing stands out, say so. Do not restate the tables.
 
-3. If the script says there are no records, check the Run records value above. When it is `false`, the log is off, and `/plugin configure maltar@maltar` turns it on. When it is `true`, no run has reached close-out yet.
+3. If the script says there are no records, check the Run records value above. When it is `false`, the log is off, and `/plugin configure maltar@maltar-designs` turns it on. When it is `true`, no run has reached close-out yet.
 
 The report counts what the records say. A record is written by the run itself, so a run that skipped close-out leaves no line and does not appear at all.

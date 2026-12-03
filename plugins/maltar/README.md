@@ -39,7 +39,7 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
 
 ```
 /plugin marketplace add MalTarDesigns/gated-dev-workflow
-/plugin install maltar@maltar
+/plugin install maltar@maltar-designs
 ```
 
 ## Settings

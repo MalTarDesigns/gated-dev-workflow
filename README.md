@@ -101,7 +101,7 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
 2. Install the plugin:
 
    ```
-   /plugin install maltar@maltar
+   /plugin install maltar@maltar-designs
    ```
 
 3. Answer the install settings it asks for:
@@ -140,16 +140,16 @@ Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). To
 
 ## Set up a whole team
 
-Commit the `.claude/` files that `/maltar:init` writes, along with the `CLAUDE.md` section. Teammates who open the repository and accept the workspace trust prompt get the maltar marketplace registered. They may need to run `/plugin install maltar@maltar` once.
+Commit the `.claude/` files that `/maltar:init` writes, along with the `CLAUDE.md` section. Teammates who open the repository and accept the workspace trust prompt get the maltar-designs marketplace registered. They may need to run `/plugin install maltar@maltar-designs` once.
 
 ## Updating
 
 The plugin has no fixed version number, so every change that lands in the repository you installed from counts as an update. Claude Code uses the git commit as the version.
 
-Auto-update is off by default for third-party marketplaces. Turn it on once: open `/plugin`, go to Marketplaces, select `maltar` and enable auto-update. Claude Code then pulls new changes in each session, a few minutes after your first message, and asks you to run `/reload-plugins` to apply them. To update by hand instead:
+Auto-update is off by default for third-party marketplaces. Turn it on once: open `/plugin`, go to Marketplaces, select `maltar-designs` and enable auto-update. Claude Code then pulls new changes in each session, a few minutes after your first message, and asks you to run `/reload-plugins` to apply them. To update by hand instead:
 
 ```
-claude plugin update maltar@maltar
+claude plugin update maltar@maltar-designs
 ```
 
 Then run `/reload-plugins`, or restart Claude Code.

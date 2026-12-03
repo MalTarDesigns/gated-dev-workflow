@@ -22,7 +22,7 @@ PLUGIN_ROOT=${CLAUDE_PLUGIN_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}
 ROUTING_DEFAULT="$PLUGIN_ROOT/skills/work/routing.default.md"
 TEMPLATES="$SCRIPT_DIR/../templates"
 [ -f "$ROUTING_DEFAULT" ] || { echo "init.sh: routing default not found at $ROUTING_DEFAULT" >&2; exit 1; }
-MARKETPLACE=maltar
+MARKETPLACE=maltar-designs
 BEGIN='<!-- maltar:begin -->'
 END='<!-- maltar:end -->'
 RULES=(security testing code-quality git)

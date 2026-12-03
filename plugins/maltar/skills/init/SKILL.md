@@ -13,7 +13,7 @@ Targets, all relative to the project root:
 1. `CLAUDE.md`, a section between `<!-- maltar:begin -->` and `<!-- maltar:end -->`. Appended when absent, replaced in place when changed. The rest of the file is untouched. When the project has an `AGENTS.md`, Claude Code reads only `CLAUDE.md` once both exist, so init imports it: a new `CLAUDE.md` starts with `@AGENTS.md`, and an existing one without that line gets `@AGENTS.md` inside the maltar section, shown in the diff like any other change.
 2. `.claude/rules/maltar-{security,testing,code-quality,git}.md`. The prefix keeps them apart from the project's own rules.
 3. `.claude/maltar/routing.md`, the routing table `/maltar:work` delegates from, copied from `${CLAUDE_PLUGIN_ROOT}/skills/work/routing.default.md`. The team edits and commits it.
-4. `.claude/settings.json`, a deep merge that registers the maltar marketplace under `extraKnownMarketplaces` and enables the plugin under `enabledPlugins`. Every other key is kept.
+4. `.claude/settings.json`, a deep merge that registers the maltar-designs marketplace under `extraKnownMarketplaces` and enables the plugin under `enabledPlugins`. Every other key is kept.
 5. `.gitignore`, a `tmp/` line when absent, and a `/specs/` line when the team keeps maltar's specs out of git (step 3).
 6. `AGENTS.md`, only when the project already has one as a separate file. A section between the same markers holds the four team rules inline, so Codex, Cursor, Copilot and Gemini follow them too. Claude reads them twice in that case, once from `.claude/rules/` and once through the `@AGENTS.md` import. The AGENTS.md copy has no path scoping, so the testing and code-quality rules apply to every file there. init keeps both copies in step.
 
@@ -44,7 +44,7 @@ The script is `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh`. It needs `jq`
    - Commit the new and changed files, so the whole team gets the same rules, routing and plugin settings.
    - Edit `.claude/maltar/routing.md` to route work to the team's own agents.
    - Teammates who open the repository get the marketplace after they accept the workspace trust prompt.
-   - Default reviewer: `${user_config.default_reviewer}`. If that is empty, or still shows as an unfilled placeholder, warn in one line: no reviewer is requested on maltar's PRs, so the person who asked for the work can be its only reviewer. Set one with `/plugin configure maltar@maltar`.
+   - Default reviewer: `${user_config.default_reviewer}`. If that is empty, or still shows as an unfilled placeholder, warn in one line: no reviewer is requested on maltar's PRs, so the person who asked for the work can be its only reviewer. Set one with `/plugin configure maltar@maltar-designs`.
    - The safety guard matches command text and is not a sandbox. For real isolation, point to Claude Code's sandbox: `/sandbox`, or `sandbox.enabled` in settings.
 
 Re-running `init` on an unchanged project reports `same` for every target and writes nothing.
