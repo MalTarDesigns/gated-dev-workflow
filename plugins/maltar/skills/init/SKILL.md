@@ -11,19 +11,27 @@ Adds maltar to the project root in one pass, and never overwrites a file the use
 Targets, all relative to the project root:
 
 1. `CLAUDE.md`, a section between `<!-- maltar:begin -->` and `<!-- maltar:end -->`. Appended when absent, replaced in place when changed. The rest of the file is untouched. When the project has an `AGENTS.md`, Claude Code reads only `CLAUDE.md` once both exist, so init imports it: a new `CLAUDE.md` starts with `@AGENTS.md`, and an existing one without that line gets `@AGENTS.md` inside the maltar section, shown in the diff like any other change.
-2. `.claude/rules/maltar-{security,testing,code-quality,git}.md`. The prefix keeps them apart from the project's own rules.
+2. `.claude/rules/maltar-{security,testing,code-quality,git}.md`. The prefix keeps them apart from the project's own rules. A project that uses a supported framework also gets its stack rules, `maltar-angular.md` or `maltar-nextjs.md` (see "Stack rules").
 3. `.claude/maltar/routing.md`, the routing table `/maltar:work` delegates from, copied from `${CLAUDE_PLUGIN_ROOT}/skills/work/routing.default.md`. The team edits and commits it.
 4. `.claude/settings.json`, a deep merge that registers the maltar-designs marketplace under `extraKnownMarketplaces` and enables the plugin under `enabledPlugins`. Every other key is kept.
 5. `.gitignore`, a `tmp/` line when absent, and a `/specs/` line when the team keeps maltar's specs out of git (step 3).
-6. `AGENTS.md`, only when the project already has one as a separate file. A section between the same markers holds the four team rules inline, so Codex, Cursor, Copilot and Gemini follow them too. Claude reads them twice in that case, once from `.claude/rules/` and once through the `@AGENTS.md` import. The AGENTS.md copy has no path scoping, so the testing and code-quality rules apply to every file there. init keeps both copies in step.
+6. `AGENTS.md`, only when the project already has one as a separate file. A section between the same markers holds the four team rules inline, so Codex, Cursor, Copilot and Gemini follow them too. Claude reads them twice in that case, once from `.claude/rules/` and once through the `@AGENTS.md` import. The AGENTS.md copy has no path scoping, so the testing and code-quality rules apply to every file there. init keeps both copies in step. Stack rules are left out on purpose: without path scoping, Angular rules would apply to every file. The section names each framework's app folders and the rules file to read instead.
 
 The script is `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh`. It needs `jq` or `python3`.
 
+## Stack rules
+
+One file per framework in `templates/stacks/`. The script finds the apps from each `package.json` and limits the installed file's `paths:` to those folders, so in a monorepo the Angular rules never load for the Next.js app. Two apps in the same folder cannot be told apart, and the plan prints a `note:` for that.
+
+- **Versions.** Each `stack:` line in the plan shows the framework, its major version and the folder. The version is shown, not stored: the rules tell Claude to check the app's version each time, so they stay right after an upgrade.
+- **Root apps with other packages below them** list their own folders, so a new source folder shows up as `differs` on the next run.
+- **Adding an npm framework** means adding a template and its cases in `evals/stack/`. The frontmatter fields are described in `init.sh`, above `stack_meta`.
+
 ## Steps
 
-1. **Plan.** Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh" plan "${CLAUDE_PROJECT_DIR:-.}"`. It writes nothing. Each target prints one line, `create <path>`, `same <path>` or `differs <path>`, and each `differs` line is followed by a unified diff of the current file against what maltar would write. If the script exits non-zero (for example the settings file is not valid JSON), report its error and stop.
+1. **Plan.** Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh" plan "${CLAUDE_PROJECT_DIR:-.}"`. It writes nothing. Each target prints one line, `create <path>`, `same <path>` or `differs <path>`, and each `differs` line is followed by a unified diff of the current file against what maltar would write. A `stack:` line names each framework app found, before the targets. If the script exits non-zero (for example the settings file is not valid JSON), report its error and stop.
 
-2. **Show the result.** List every target with its status. Show each `differs` diff in full, in a fenced `diff` block. If every target is `same`, say the project is already current and stop. Nothing is written.
+2. **Show the result.** List every target with its status, and each `stack:` line, so the user can see which apps and versions were found. When a `note:` line says two frameworks share files, show it and say which `paths:` to narrow after the install. When one says a rules file is installed but its framework was not found, tell the user they can delete that file. Never delete it for them. Show each `differs` diff in full, in a fenced `diff` block. If every target is `same`, say the project is already current and stop. Nothing is written.
 
 3. **Ask about each `differs` file.** One AskUserQuestion call, one question per `differs` file, with these options:
    - **Keep mine (recommended)**: the file stays as it is. Recommended because the diff often reflects deliberate local edits.
