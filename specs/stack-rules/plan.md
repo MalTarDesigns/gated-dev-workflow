@@ -111,7 +111,7 @@ A new `stack/` suite. Each case builds a small project and runs the real `init.s
 | `plugins/maltar/skills/init/scripts/init.sh` | Detection, path building, `stack:` lines, AGENTS.md pointer |
 | `plugins/maltar/skills/init/SKILL.md` | Stack rules, versions, the AGENTS.md choice |
 | `plugins/maltar/agents/{frontend-developer,code-reviewer}.md` | Point to the rules, respect the version |
-| `scripts/test-init-release.sh` | Init tests for each layout above |
+| `scripts/test-init.sh` | Init tests for each layout above |
 | `plugins/maltar/evals/stack/**`, `evals/README.md`, `evals/STACK-RULES.md` | New suite, instructions, results |
 | `README.md`, `plugins/maltar/README.md`, `CHANGELOG.md` | Stack rules and the included stacks |
 
