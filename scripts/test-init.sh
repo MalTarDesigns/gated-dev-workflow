@@ -34,10 +34,10 @@ files() {
 }
 pkg() { printf '{"dependencies":{"%s":"%s"}}' "$1" "$2"; }
 plan() { bash "$init" plan "$t/p"; }
-stacks() { plan | grep -E '^(stack:|note:|[a-z]+ \.claude/rules/maltar-(angular|nextjs))' | tr '\n' '|' || true; }
+stacks() { plan | grep -E '^(stack:|note:|[a-z]+ \.claude/rules/(angular|nextjs)\.md)' | tr '\n' '|' || true; }
 paths() { # stack: the installed file's patterns, joined
-  bash "$init" apply "$t/p" ".claude/rules/maltar-$1.md" >/dev/null
-  sed -n "2,/^---\$/s/^  - '\(.*\)'\$/\1/p" "$t/p/.claude/rules/maltar-$1.md" | tr '\n' '|'
+  bash "$init" apply "$t/p" ".claude/rules/$1.md" >/dev/null
+  sed -n "2,/^---\$/s/^  - '\(.*\)'\$/\1/p" "$t/p/.claude/rules/$1.md" | tr '\n' '|'
 }
 NG='**/*.{ts,html}'; NX='**/*.{ts,tsx,js,jsx,mjs}'
 
@@ -45,15 +45,15 @@ files "package.json=$(pkg react ^19.0.0)" "src/a.tsx=x"
 check "plain React gets no stack rules" "" "$(stacks)"
 check "no stack keeps today's targets" "8" "$(plan | grep -c '^create ')"
 files "package.json=$(pkg @angular/core ^19.2.0)" "angular.json={\"projects\":{\"app\":{\"root\":\"\"}}}" "src/a.ts=x"
-check "Angular app is planned with its version" "stack: Angular 19 in .|create .claude/rules/maltar-angular.md|" "$(stacks)"
+check "Angular app is planned with its version" "stack: Angular 19 in .|create .claude/rules/angular.md|" "$(stacks)"
 check "one app at the root covers the project" "$NG|" "$(paths angular)"
-check "re-run is same" "stack: Angular 19 in .|same .claude/rules/maltar-angular.md|" "$(stacks)"
-check "installed frontmatter holds only paths" "paths:" "$(sed -n '2,/^---$/p' "$t/p/.claude/rules/maltar-angular.md" | grep -E '^[a-z]')"
-echo "- team rule" >>"$t/p/.claude/rules/maltar-angular.md"
+check "re-run is same" "stack: Angular 19 in .|same .claude/rules/angular.md|" "$(stacks)"
+check "installed frontmatter holds only paths" "paths:" "$(sed -n '2,/^---$/p' "$t/p/.claude/rules/angular.md" | grep -E '^[a-z]')"
+echo "- team rule" >>"$t/p/.claude/rules/angular.md"
 check "a team edit is shown as a diff" "1" "$(plan | grep -c -- '^-- team rule')"
 
 files "package.json={}" "apps/admin/package.json=$(pkg @angular/core ~22.0.1)" "apps/site/package.json=$(pkg next 16.5.1)" "packages/api/package.json={}" "packages/api/a.ts=x"
-check "monorepo lists each app" "stack: Angular 22 in apps/admin|stack: Next.js 16 in apps/site|create .claude/rules/maltar-angular.md|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "monorepo lists each app" "stack: Angular 22 in apps/admin|stack: Next.js 16 in apps/site|create .claude/rules/angular.md|create .claude/rules/nextjs.md|" "$(stacks)"
 check "Angular rules cover only the Angular app" "apps/admin/$NG|" "$(paths angular)"
 check "Next.js rules cover only the Next.js app" "apps/site/$NX|" "$(paths nextjs)"
 
@@ -69,7 +69,7 @@ files "package.json=$(pkg @angular/core 20.0.0)" "angular.json={\"projects\":{\"
 check "angular.json projects set the folders" "projects/a/$NG|projects/b/$NG|" "$(paths angular)"
 
 files "web/package.json=$(pkg @angular/core 22.0.0)" "web/angular.json={\"projects\":{\"app\":{\"root\":\"\"},\"widget\":{\"root\":\"projects/widget\"}}}" "web/src/a.ts=x"
-check "a project inside the app is covered once" "stack: Angular 22 in web|create .claude/rules/maltar-angular.md|" "$(stacks)"
+check "a project inside the app is covered once" "stack: Angular 22 in web|create .claude/rules/angular.md|" "$(stacks)"
 check "and adds no second pattern" "web/$NG|" "$(paths angular)"
 
 files "package.json={\"dependencies\":{\"@angular/core\":\"20.0.0\",\"next\":\"15.0.0\"}}" "a.ts=x"
@@ -79,11 +79,11 @@ files "package.json=$(pkg next 16.0.0)" "apps/web/package.json=$(pkg next 16.0.0
 check "a root copy of the dependency is not an app" "apps/web/$NX|" "$(paths nextjs)"
 
 files "package.json=$(pkg next latest)"
-check "unreadable version says so" "stack: Next.js (version unknown) in .|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "unreadable version says so" "stack: Next.js (version unknown) in .|create .claude/rules/nextjs.md|" "$(stacks)"
 files "package.json=$(pkg next ^15.0.0)" "node_modules/next/package.json={\"version\":\"16.2.0\"}" ".gitignore=node_modules"
-check "installed version beats the range" "stack: Next.js 16 in .|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "installed version beats the range" "stack: Next.js 16 in .|create .claude/rules/nextjs.md|" "$(stacks)"
 files "package.json=$(pkg next '>=14')" "package-lock.json={\"packages\":{\"node_modules/next\":{\"version\":\"15.3.0\"}}}"
-check "lockfile version beats the range" "stack: Next.js 15 in .|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "lockfile version beats the range" "stack: Next.js 15 in .|create .claude/rules/nextjs.md|" "$(stacks)"
 
 files "package.json={}" "node_modules/x/package.json=$(pkg next 16.0.0)" "bad/package.json={ \"next\" nope"
 check "node_modules and broken JSON are skipped" "" "$(stacks)"
@@ -93,16 +93,16 @@ files "package.json=$(pkg next 16.0.0)" "a b/package.json={}"; rm -rf "$t/p/.git
 check "works outside a git repository" "1" "$(plan | grep -c '^stack: Next.js 16 in \.$')"
 
 files "AGENTS.md=# Mine" "web/package.json=$(pkg @angular/core 19.0.0)"
-bash "$init" apply "$t/p" AGENTS.md .claude/rules/maltar-angular.md >/dev/null
-check "AGENTS.md points to the stack rules" "1" "$(grep -c '^- Angular code in `web`: read `.claude/rules/maltar-angular.md`' "$t/p/AGENTS.md")"
+bash "$init" apply "$t/p" AGENTS.md .claude/rules/angular.md >/dev/null
+check "AGENTS.md points to the stack rules" "1" "$(grep -c '^- Angular code in `web`: read `.claude/rules/angular.md`' "$t/p/AGENTS.md")"
 check "AGENTS.md re-run is same" "same AGENTS.md" "$(plan | grep AGENTS)"
 
 # init: stack rules, layouts that an independent review broke
 files "README.md=x" "package.json=$(pkg next 16.0.0)" "data/x=x"; rm -rf "$t/p/.git"; chmod 000 "$t/p/data"
-check "an unreadable folder outside git is skipped" "stack: Next.js 16 in .|create .claude/rules/maltar-nextjs.md|" "$(stacks | sed 's/^note:[^|]*|//')"
+check "an unreadable folder outside git is skipped" "stack: Next.js 16 in .|create .claude/rules/nextjs.md|" "$(stacks | sed 's/^note:[^|]*|//')"
 chmod 700 "$t/p/data"
 files "package.json=$(pkg next 16.0.0)" ".next/standalone/package.json=$(pkg next 16.0.0)"; rm -rf "$t/p/.git"
-check "build output outside git is skipped" "stack: Next.js 16 in .|create .claude/rules/maltar-nextjs.md|" "$(stacks | sed 's/^note:[^|]*|//')"
+check "build output outside git is skipped" "stack: Next.js 16 in .|create .claude/rules/nextjs.md|" "$(stacks | sed 's/^note:[^|]*|//')"
 files "package.json=$(pkg next 16.0.0)" "src/app/page.tsx=x" "src/proxy.ts=x" "src/workers/package.json={\"type\":\"module\"}" "src/workers/a.ts=x"
 check "a package inside src leaves out only itself" "*.{ts,tsx,js,jsx,mjs}|src/*.{ts,tsx,js,jsx,mjs}|src/app/$NX|" "$(paths nextjs)"
 files "package.json={\"dependencies\":{\"@angular/core\":\"20.0.0\",\"next\":\"15.0.0\"}}" "angular.json={\"projects\":{\"a\":{\"root\":\"\"}}}" "src/a.ts=x" "apps/site/next.config.js=x" "apps/site/a.ts=x" "apps/api/project.json={}" "apps/api/a.ts=x"
@@ -115,25 +115,53 @@ check "an app covered by its parent keeps its own files" "web/*.{ts,tsx,js,jsx,m
 files "package.json=$(pkg next 16.0.0)" "app/package.json=$(pkg next 16.0.0)" "app/app/page.tsx=x" "scripts/a.js=x"
 check "a package named app does not make the root an app" "app/$NX|" "$(paths nextjs)"
 files "package.json={}" "a/b/package.json=$(pkg next '*')" "a_b/package.json=$(pkg next '*')" "a/b/package-lock.json={\"packages\":{\"node_modules/next\":{\"version\":\"14.0.0\"}}}" "a_b/package-lock.json={\"packages\":{\"node_modules/next\":{\"version\":\"16.0.0\"}}}"
-check "each lockfile is read for its own app" "stack: Next.js 14 in a/b|stack: Next.js 16 in a_b|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "each lockfile is read for its own app" "stack: Next.js 14 in a/b|stack: Next.js 16 in a_b|create .claude/rules/nextjs.md|" "$(stacks)"
 files "package.json=$(pkg next 16.0.0)" "app/page.tsx=x" "docs/package.json=$(pkg next 15.0.0)"
-check "a root app needs no config file" "stack: Next.js 16 in .|stack: Next.js 15 in docs|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "a root app needs no config file" "stack: Next.js 16 in .|stack: Next.js 15 in docs|create .claude/rules/nextjs.md|" "$(stacks)"
 files "package.json=$(pkg @angular/core 19.0.0)" "web/package.json=$(pkg @angular/core 19.0.0)" "web/angular.json={\"projects\":{\"a\":{\"root\":\"\"},\"w\":{\"root\":\"projects/w\"}}}" "web/src/a.ts=x" "web/projects/w/package.json={}"
-check "an app is listed once" "stack: Angular 19 in web|stack: Angular 19 in web/projects/w|create .claude/rules/maltar-angular.md|" "$(stacks)"
+check "an app is listed once" "stack: Angular 19 in web|stack: Angular 19 in web/projects/w|create .claude/rules/angular.md|" "$(stacks)"
 files "package.json={}" "apps/a/package.json=$(pkg next ^14.2.0)" "apps/b/package.json=$(pkg next '*')" "package-lock.json={\"packages\":{\"node_modules/next\":{\"version\":\"16.0.0\"},\"apps/a/node_modules/next\":{\"version\":\"14.2.3\"}}}"
-check "each workspace app gets its own locked version" "stack: Next.js 14 in apps/a|stack: Next.js 16 in apps/b|create .claude/rules/maltar-nextjs.md|" "$(stacks)"
+check "each workspace app gets its own locked version" "stack: Next.js 14 in apps/a|stack: Next.js 16 in apps/b|create .claude/rules/nextjs.md|" "$(stacks)"
 files "./-odd/package.json=$(pkg next 16.0.0)" "web/package.json=$(pkg next 16.0.0)" "bad/package.json={ \"next\": nope"
 check "a folder starting with a dash, beside broken JSON" "-odd/$NX|web/$NX|" "$(paths nextjs)"
 files "package.json=$(pkg next ^15.0.0)" "node_modules/next/package.json={ nope" ".gitignore=node_modules"
-check "a broken installed package is quiet" "stack: Next.js 15 in .|create .claude/rules/maltar-nextjs.md|" "$(bash "$init" plan "$t/p" 2>&1 | grep -E '^(stack|jq|create .*nextjs)' | tr '\n' '|')"
+check "a broken installed package is quiet" "stack: Next.js 15 in .|create .claude/rules/nextjs.md|" "$(bash "$init" plan "$t/p" 2>&1 | grep -E '^(stack|jq|create .*nextjs)' | tr '\n' '|')"
 files "AGENTS.md=# Mine" "web/package.json=$(pkg next 16.0.0)"; bash "$init" apply "$t/p" AGENTS.md >/dev/null
-check "AGENTS.md never points to a file that is not there" "0" "$(grep -c maltar-nextjs "$t/p/AGENTS.md" || true)"
-files "package.json={}" ".claude/rules/maltar-angular.md=x"
-check "a leftover rules file gets a note" "note: .claude/rules/maltar-angular.md is installed, but no Angular app was found|" "$(stacks)"
+check "AGENTS.md never points to a file that is not there" "0" "$(grep -c nextjs.md "$t/p/AGENTS.md" || true)"
+files "package.json={}" ".claude/rules/angular.md=x"
+check "a leftover rules file gets a note" "note: .claude/rules/angular.md is installed, but no Angular app was found|" "$(stacks)"
 project ""; i=0; while [ $i -lt 150 ]; do mkdir -p "$t/p/apps/a$i"; pkg next 16.0.0 >"$t/p/apps/a$i/package.json"; i=$((i + 1)); done
 start=$SECONDS; n=$(plan | grep -c '^stack:'); took=$((SECONDS - start))
 check "150 apps are found" "150" "$n"
 check "in under 8 seconds" "yes" "$([ $took -lt 8 ] && echo yes || echo "${took}s")"
+
+# init: rule files moved from the old maltar- prefix
+files "package.json={}" ".claude/rules/maltar-testing.md=team edit"
+check "an old rules file is planned as a rename" "rename .claude/rules/testing.md|note: .claude/rules/maltar-testing.md moves to .claude/rules/testing.md, with its content kept|" "$(plan | grep -E '^(rename|note: .*maltar-testing)' | tr '\n' '|')"
+bash "$init" apply "$t/p" .claude/rules/testing.md >/dev/null
+check "the rename keeps the team's content" "team edit" "$(cat "$t/p/.claude/rules/testing.md")"
+check "and the old file is gone" "no" "$([ -e "$t/p/.claude/rules/maltar-testing.md" ] && echo yes || echo no)"
+check "after the rename, the normal check runs" "1" "$(plan | grep -c '^differs .claude/rules/testing.md$')"
+files "package.json={}"; bash "$init" apply "$t/p" .claude/rules/git.md >/dev/null; mv "$t/p/.claude/rules/git.md" "$t/p/.claude/rules/maltar-git.md"
+bash "$init" apply "$t/p" .claude/rules/git.md >/dev/null
+check "an unchanged old file is same after its rename" "same .claude/rules/git.md" "$(plan | grep 'rules/git.md$')"
+files "package.json=$(pkg @angular/core 20.0.0)" ".claude/rules/angular.md=mine" ".claude/rules/maltar-angular.md=old"
+check "both names: the old file gets a note" "1" "$(plan | grep -c '^note: .claude/rules/maltar-angular.md is still there')"
+check "both names: the new one is compared as usual" "1" "$(plan | grep -c '^differs .claude/rules/angular.md$')"
+check "both names: nothing is deleted" "old" "$(bash "$init" apply "$t/p" .claude/rules/angular.md >/dev/null; cat "$t/p/.claude/rules/maltar-angular.md")"
+files "package.json={}" ".claude/rules/maltar-git.md=x"
+check "a rename cannot be written beside as .maltar-new" "1" "$(bash "$init" apply "$t/p" .claude/rules/git.md.maltar-new 2>&1 | grep -c 'is a rename')"
+ln -s nowhere.md "$t/p/.claude/rules/git.md"
+check "a dangling link at the new name is not renamed over" "0" "$(plan | grep -c '^rename .claude/rules/git.md$' || true)"
+files "AGENTS.md=# Mine" "package.json=$(pkg @angular/core 20.0.0)" ".claude/rules/maltar-angular.md=x"
+bash "$init" apply "$t/p" AGENTS.md >/dev/null
+check "AGENTS.md alone still points to a stack file waiting to be renamed" "1" "$(grep -c 'read `.claude/rules/angular.md`' "$t/p/AGENTS.md")"
+files "package.json={}" ".claude/rules/maltar-nextjs.md=x"
+check "an old leftover stack file still gets a note" "1" "$(plan | grep -c '^note: .claude/rules/maltar-nextjs.md is installed, but no Next.js app was found$')"
+files "package.json={}"; bash "$init" apply "$t/p" AGENTS.md >/dev/null 2>&1 || true
+files "AGENTS.md=# Mine"
+bash "$init" apply "$t/p" AGENTS.md >/dev/null
+check "AGENTS.md names the new rule files" "1" "$(grep -c 'in `.claude/rules/`: `security.md`' "$t/p/AGENTS.md")"
 
 # The python3 fallback must agree with jq. A PATH of links to everything but jq hides it.
 mkdir "$t/nojq"
