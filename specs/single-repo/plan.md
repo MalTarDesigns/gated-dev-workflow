@@ -4,9 +4,9 @@
 
 **State:** in progress
 **Updated:** 2026-12-09
-**Now:** PR 1 committed and reviewed twice. Next is the push, which needs approval.
-**Done:** Compared the two repositories. Public `main` has the same files as the private `main`, except 13 planning files in `specs/` and `doc/`. Checked those 13 against the private list: none matches.
-**Next:** Push PR 1 and open it, then protect `main`.
+**Now:** Waiting for the maintainer to merge #11, then #12.
+**Done:** PR 1 is #11 and PR 2 is #12, both green in CI. `main` is protected with `check` required, admins included. Private issue 39 is now #13, and private PR 40 is closed. Compared the two repositories. Public `main` has the same files as the private `main`, except 13 planning files in `specs/` and `doc/`. Checked those 13 against the private list: none matches.
+**Next:** After both merge: archive the private repository (its own approval), then close #6.
 **Blockers:** None.
 **Notes:** Nothing is pushed yet. A review of PR 1 found that the planning files name private repositories, pages and machines, that the CI scrub runs only after a push has already made text public, and that a private issue cannot be moved to a public repository. Public `main` has no branch protection. CI already has the `MALTAR_SCRUB_PRIVATE` secret.
 
@@ -56,7 +56,7 @@ Work moves to a clone of this repository. Local clones of the private repository
 1. [x] PR 1: files, export removal, test rename, docs
 2. [x] Verify: tests, scrub with the private list, plugin validate
 3. [x] Review by `maltar:code-reviewer`, then open PR 1 with proof
-4. [ ] PR 2: cherry-pick, verify, open with proof
-5. [ ] Protect `main` (approve-action)
-6. [ ] Recreate private issue 39 here, close private PR 40 (approve-action)
+4. [x] PR 2: cherry-pick, verify, open with proof
+5. [x] Protect `main` (approve-action)
+6. [x] Recreate private issue 39 here, close private PR 40 (approve-action)
 7. [ ] After you merge both PRs: archive the private repository (approve-action)
