@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by each stack case's scaffold.sh, which runs in the empty workspace.
 # Every case runs the plugin's real init.sh, so it tests detection, install and rules.
 set -euo pipefail
