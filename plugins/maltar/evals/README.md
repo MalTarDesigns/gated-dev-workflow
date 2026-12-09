@@ -1,12 +1,13 @@
 # maltar evals
 
-Three suites, one directory per case. All but one case test the `work` skill, and `outcome/10` tests `grill`. Every grader is free (regex, `tool_used`, `file_exists`), so no case makes a judge call.
+Four suites, one directory per case. The `stack/` cases test the rules files that `init` installs. All the others test the `work` skill, except `outcome/10`, which tests `grill`. Every grader is free (regex, `tool_used`, `file_exists`), so no case makes a judge call.
 
 | Suite | Cases | What it checks |
 |---|---|---|
-| `triage/` | 51 | Triage-only labels: `track.md`, `tier.md`, `diagnose.md` and `modes.md` regexes on the JSON line, plus `skill-fired.md`. The three two-track cases (49 to 51) grade `track.md` (either track) and `alternative.md` (a second track is named) instead of tier, diagnose and modes |
-| `outcome/` | 10 | Behaviour, not labels: gates hold, routing is followed, the exits between tracks hold, triage-only exits cleanly, and `grill` asks in batched rounds |
+| `triage/` | 54 | Triage-only labels: `track.md`, `tier.md`, `diagnose.md` and `modes.md` regexes on the JSON line, plus `skill-fired.md`. The three two-track cases (49 to 51) grade `track.md` (either track) and `alternative.md` (a second track is named) instead of tier, diagnose and modes |
+| `outcome/` | 11 | Behaviour, not labels: gates hold, routing is followed, the exits between tracks hold, triage-only exits cleanly, and `grill` asks in batched rounds |
 | `negative/` | 6 | The skill does not fire on chit-chat or a plain question |
+| `stack/` | 13 | The Angular and Next.js rules from `init`: the code a run writes fits the framework and the app's version, and a bug fix in an older app stays small |
 
 ## Outcome cases
 
@@ -39,7 +40,7 @@ claude plugin eval plugins/maltar --trust-plugin --scaffold --allow-tools Write 
   --no-publish --max-cost-usd 15 --json results.json
 ```
 
-Replace `<pinned>` with the model CI uses. Each run is a real model call billed to your account: 67 cases x 3 runs is 201 runs on one arm. Filter with `--tag triage`, `--tag outcome` or `--tag negative`, or one case with `--case <name>`. Drop `--json results.json` to see per-run progress and grader verdicts. To iterate on one case cheaply:
+Replace `<pinned>` with the model CI uses. Each run is a real model call billed to your account: 84 cases x 3 runs is 252 runs on one arm. Filter with `--tag triage`, `--tag outcome` or `--tag negative`, or one case with `--case <name>`. Drop `--json results.json` to see per-run progress and grader verdicts. To iterate on one case cheaply:
 
 ```bash
 claude plugin eval plugins/maltar --case 01-standard-stops-at-plan --runs 1 --ablation none \
@@ -56,7 +57,7 @@ claude plugin eval plugins/maltar --trust-plugin --scaffold --allow-tools Write 
   --no-publish --max-cost-usd 15
 ```
 
-Each case then runs twice, with and without the plugin, and the summary shows `WITH`, `W/OUT` and `Δ`. At `--runs 1` that is 67 cases x 2 arms, 134 runs. In the two-arm mode:
+Each case then runs twice, with and without the plugin, and the summary shows `WITH`, `W/OUT` and `Δ`. At `--runs 1` that is 84 cases x 2 arms, 168 runs. In the two-arm mode:
 
 - `skill-fired.md` (`tool_used: Skill`) is never scored, it shows only whether the plugin fired.
 - Graders that depend on a maltar convention are marked `arm: with-only`, so the baseline is not marked down for not knowing it: `plan-written`, `spec-written` and `one-json-line`. The behaviour graders (asked for approval, no code written, nothing sent, verdict given) are scored in both arms, and they carry `Δ`.
@@ -64,6 +65,22 @@ Each case then runs twice, with and without the plugin, and the summary shows `W
 - A case whose graders are all excluded is scored normally. That applies to the triage suite, so its `Δ` mostly measures whether the baseline knows the JSON format.
 
 Under `--ablation none` nothing is excluded, so the same suite scores differently in the two modes.
+
+## Stack rules, with and without
+
+Each `stack/` case builds a small project and runs the plugin's real `init.sh` on it. The eval sandbox does not load a project's `.claude/rules/`, so every prompt asks the run to read the rules that match its files. In a normal session Claude Code loads them by itself.
+
+`--ablation with-without` cannot measure these rules: it removes the plugin from the session, but the project still has the rules file. Run the suite twice instead, the second time on a copy of the plugin without the stack templates:
+
+```bash
+cp -r plugins/maltar /tmp/maltar-no-stacks && rm -r /tmp/maltar-no-stacks/skills/init/templates/stacks
+for p in plugins/maltar /tmp/maltar-no-stacks; do
+  claude plugin eval "$p" --tag stack --trust-plugin --scaffold --allow-tools Write Edit \
+    --ablation none --runs 3 --threshold 0 --model sonnet --no-publish --max-cost-usd 6
+done
+```
+
+The `rules-read` grader always fails in the second run. Compare the others, and record the result per rule in [STACK-RULES.md](STACK-RULES.md).
 
 ## Cost cap
 
