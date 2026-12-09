@@ -3,7 +3,8 @@
 #
 #   init.sh plan  [project-dir]           one line per target: create|same|differs <path>,
 #                                         plus a unified diff for each differs, after a
-#                                         "note:" line when the file is a symlink
+#                                         "note:" line when the file is a symlink.
+#                                         A "stack:" line names each framework app found
 #   init.sh apply <project-dir> <target>...
 #                                         write only the named targets. A target named
 #                                         <path>.maltar-new writes the new content beside
@@ -47,7 +48,255 @@ else die "needs jq or python3 for the settings merge"; fi
 # Read a top-level string field from a JSON file.
 json_field() { # file key
   if [ "$JSON" = jq ]; then jq -r --arg k "$2" '.[$k] // empty' "$1"
-  else python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2"; fi
+  else python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2"; fi
+}
+
+# Stack rules: one file per framework in templates/stacks/, installed as
+# .claude/rules/maltar-<name>.md when the project uses that framework. The
+# template's frontmatter tells this script how to find the apps, so adding an npm
+# framework means adding a file:
+#   stack      name shown to the user
+#   package    the npm package that marks the framework
+#   files      extensions the rules cover, two or more, comma-separated
+#   marker     file name (glob) that sits in an app's own folder
+#   contains   optional regex the marker file must match
+#   workspace  optional JSON file whose .projects[].root lists app folders
+#   source     optional folders, comma-separated, that show a package is itself an
+#              app and not only a copy of the dependency for the apps below it
+# The installed file gets only "paths:", built from the folders found here.
+stack_meta() { # template key
+  sed -n "2,/^---\$/s/^$2: *//p" "$1" | sed "s/^[\"']//; s/[\"']\$//"
+}
+
+# Every project file, relative to the project: what git does not ignore, or a
+# shallow search outside a repository (5 levels reaches apps/<group>/<app>/src).
+list_files() { # project
+  if git -C "$1" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$1" -c core.quotePath=false ls-files -co --exclude-standard
+  else
+    # An unreadable folder, such as a database volume, is skipped.
+    (cd "$1" && { find . -maxdepth 5 \( -name node_modules -o -name .git -o -name .next -o -name .angular -o -name dist \) \
+      -prune -o -type f -print 2>/dev/null || true; } | sed 's|^\./||')
+  fi | { grep -vE '(^|/)node_modules/' || true; } | LC_ALL=C sort -u
+}
+
+# python3 runs with -I throughout: without it, a json.py in the project would be run.
+# Read JSON values as lines. Prints nothing for a missing key or invalid JSON.
+#   deps <package>   reads file names on stdin, prints "<file><TAB><version>" for each
+#                    package.json that declares the package
+#   lock <package> <file>   prints "<folder>/node_modules/<package><TAB><version>" per entry
+#   roots <file>     prints each project folder of a workspace file
+json_lines() {
+  if [ "$JSON" = jq ]; then
+    case "$1" in
+      deps)
+        local list f q='(.devDependencies // {}) + (.dependencies // {}) | .[$p] | strings | "\(input_filename)\t\(.)"'
+        list=$(cat); [ -n "$list" ] || return 0
+        # One jq for all files. It stops at the first broken file, so then go one by one.
+        tr '\n' '\0' <<<"$list" | xargs -0 jq -r --arg p "$2" "$q" 2>/dev/null >"$WORK/deps" ||
+          while IFS= read -r f; do jq -r --arg p "$2" "$q" "$f" 2>/dev/null || true; done <<<"$list" >"$WORK/deps"
+        cat "$WORK/deps" ;;
+      lock) jq -r --arg p "node_modules/$2" '.packages | to_entries[] | select(.key == $p or (.key | endswith("/" + $p))) |
+        "\(.key)\t\(.value | objects | .version // "")"' "$3" 2>/dev/null || true ;;
+      roots) jq -r '.projects[] | objects | .root // ""' "$2" 2>/dev/null || true ;;
+    esac
+  else
+    python3 -I -c '
+import json, sys
+kind, args = sys.argv[1], sys.argv[2:]
+def obj(v):
+    return v if isinstance(v, dict) else {}
+def load(f):
+    try:
+        return obj(json.load(open(f)))
+    except (OSError, ValueError):
+        return {}
+if kind == "deps":
+    for f in sys.stdin.read().splitlines():
+        d = load(f)
+        v = {**obj(d.get("devDependencies")), **obj(d.get("dependencies"))}.get(args[0])
+        if isinstance(v, str):
+            print(f + "\t" + v)
+elif kind == "lock":
+    n = "node_modules/" + args[0]
+    for k, v in obj(load(args[1]).get("packages")).items():
+        if k == n or k.endswith("/" + n):
+            print(k + "\t" + str(obj(v).get("version") or ""))
+else:
+    for v in obj(load(args[0]).get("projects")).values():
+        if isinstance(v, dict):
+            print(str(v.get("root") or ""))' "$@" </dev/stdin
+  fi
+}
+
+# Keep the files named on stdin that match. "./" keeps a leading dash out of the options.
+files_matching() { # project grep-flag pattern
+  (cd "$1" && sed 's|^|./|' | tr '\n' '\0' | { xargs -0 grep -ls "$2" -e "$3" /dev/null || true; })
+}
+
+# Turn file names into their folders. The project root is ".".
+folder_of() { sed 's|^\./||; s|^[^/]*$|./&|; s|/[^/]*$||'; }
+
+# Write the folders whose package.json declares the framework to <name>.packages as
+# "<folder><TAB><version range>", and the folders its marker files name to <name>.markers.
+scan_stack() { # project template name
+  local package marker contains workspace f d
+  package=$(stack_meta "$2" package); marker=$(stack_meta "$2" marker)
+  contains=$(stack_meta "$2" contains); workspace=$(stack_meta "$2" workspace)
+  grep -E '(^|/)package\.json$' "$FILES" | files_matching "$1" -F "\"$package\"" |
+    (cd "$1" && json_lines deps "$package") | sed 's|^\./||; s|^package\.json	|./&|; s|/package\.json	|	|' >"$WORK/$3.packages" || true
+  awk -F/ -v m="$marker" 'BEGIN { gsub(/\./, "[.]", m); gsub(/\*/, ".*", m); m = "^" m "$" } $NF ~ m' "$FILES" |
+    if [ -n "$contains" ]; then files_matching "$1" -E "$contains"; else cat; fi | folder_of >"$WORK/$3.markers"
+  [ -n "$workspace" ] || return 0
+  while IFS= read -r f; do
+    d=$(folder_of <<<"$f")
+    json_lines roots "$1/$f" </dev/null | sed 's|^\./||; s|/$||; s|^$|.|' |
+      while IFS= read -r f; do
+        if [ "$f" = . ]; then echo "$d"; elif [ "$d" = . ]; then echo "$f"; else echo "$d/$f"; fi
+      done >>"$WORK/$3.markers"
+  done < <(awk -F/ -v w="$workspace" '$NF == w' "$FILES")
+}
+
+# Write <name>.apps, "<app folder><TAB><folder of the package.json it uses>", and
+# <name>.paths, the patterns that cover those apps.
+#
+# A boundary is a folder that belongs to something else: it has its own package.json or
+# project.json (Nx), or another framework's marker. Claude Code documents no way to
+# exclude a path, so an app with boundaries below it lists its own folders around them.
+place_stack() { # template name
+  awk -v src="$(stack_meta "$1" source)" -v ext="$(stack_meta "$1" files)" -v apps="$WORK/$2.apps" '
+    function parent(d) { if (d == ".") return ""; return sub(/\/[^\/]*$/, "", d) ? d : "." }
+    function glob(d) { if (d == ".") return ""; gsub(/[][{}()*?!\\]/, "\\\\&", d); return d "/" }
+    BEGIN { FS = "\t"; ns = split(src, s, ","); re = ext; gsub(/,/, "|", re); re = "\\.(" re ")$" }
+    kind == "packages" { pkg[$1] = 1; next }
+    kind == "markers" { mark[$1] = 1; next }
+    kind == "bounds" { bound[$1] = 1; for (d = parent($1); d != "" && !(d in split_up); d = parent(d)) split_up[d] = 1; next }
+    { file[++nf] = $0
+      # A package with one of its source folders is an app, unless that folder is a package too.
+      d = $0; if (!sub(/\/[^\/]*$/, "", d) || (d in looked)) next
+      looked[d] = 1
+      for (; d != "."; d = parent(d)) for (i = 1; i <= ns; i++) {
+        if (d == s[i]) p = "."
+        else if (length(d) > length(s[i]) && substr(d, length(d) - length(s[i])) == "/" s[i]) p = substr(d, 1, length(d) - length(s[i]) - 1)
+        else continue
+        if ((p in pkg) && !(d in bound)) own[p] = 1
+      } }
+    END {
+      # Each marker uses the nearest package.json that declares the framework.
+      for (m in mark) {
+        for (p = m; p != "" && !(p in pkg); p = parent(p)) ;
+        if (p == m) own[p] = 1
+        else if (p != "") { app[m] = p; above[p] = 1 }
+      }
+      for (p in pkg) for (d = parent(p); d != ""; d = parent(d)) above[d] = 1
+      for (p in pkg) if (!(p in above) || (p in own)) app[p] = p
+      # Drop an app that another one already covers: no boundary between the two.
+      for (a in app) {
+        for (d = a; d != "" && !(d in bound); ) { d = parent(d); if (d in app) { covered[a] = 1; break } }
+      }
+      for (a in app) if (!(a in covered)) {
+        print a "\t" app[a] >apps
+        print glob(a) ((a in split_up) ? "*.{" : "**/*.{") ext "}"
+      }
+      for (i = 1; i <= nf; i++) if (file[i] ~ re) {
+        # Climb from the file to its app. top ends as the highest folder free of boundaries.
+        dir = file[i]; if (!sub(/\/[^\/]*$/, "", dir)) dir = "."
+        if (dir in seen) continue
+        seen[dir] = 1; top = ""
+        for (d = dir; d != "" && !((d in app) && !(d in covered)); d = parent(d)) {
+          if (d in bound) { d = ""; break }
+          if (!(d in split_up)) top = d
+        }
+        if (d == "" || !(d in split_up) || d == dir) continue
+        if (top != "") print glob(top) "**/*.{" ext "}"
+        # Every split folder on the way also covers its own files, even ones added later.
+        for (d = top == "" ? dir : parent(top); (d in split_up) && !((d in app) && !(d in covered)); d = parent(d)) print glob(d) "*.{" ext "}"
+      }
+    }' kind=packages "$WORK/$2.packages" kind=markers "$WORK/$2.markers" kind=bounds "$WORK/$2.bounds" kind=files "$FILES" |
+    LC_ALL=C sort -u >"$WORK/$2.paths"
+  LC_ALL=C sort -o "$WORK/$2.apps" "$WORK/$2.apps"
+}
+
+# Find the project's frameworks and add a rules target for each.
+STACKS=()
+add_stack_targets() { # project
+  local f o name
+  list_files "$1" >"$FILES"
+  for f in "$TEMPLATES"/stacks/*.md; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f" .md); : >"$WORK/$name.apps"
+    scan_stack "$1" "$f" "$name"
+  done
+  for f in "$TEMPLATES"/stacks/*.md; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f" .md)
+    [ -s "$WORK/$name.packages" ] || continue
+    {
+      awk -F/ '$NF == "package.json" || $NF == "project.json"' "$FILES" | folder_of
+      for o in "$WORK"/*.markers; do [ "$o" = "$WORK/$name.markers" ] || cat "$o"; done
+    } >"$WORK/$name.bounds"
+    place_stack "$f" "$name"
+    STACKS+=("$f"); TARGETS+=(".claude/rules/maltar-$name.md")
+  done
+}
+
+# Print the major version of <package> for the package.json in <folder>: installed,
+# then the npm lockfile, then the range. Prints nothing when none is clear.
+stack_major() { # project folder package name
+  local d=$2 v="" lock key
+  while :; do
+    key="$1/$d/node_modules/$3/package.json"
+    if [ -f "$key" ]; then v=$(json_field "$key" version 2>/dev/null || true); fi
+    if [ -z "$v" ] && [ -f "$1/$d/package-lock.json" ]; then
+      # A lockfile can be many megabytes, so read each one once.
+      lock="$WORK/lock/$4/$d/versions"; mkdir -p "${lock%/*}"
+      [ -f "$lock" ] || json_lines lock "$3" "$1/$d/package-lock.json" </dev/null >"$lock"
+      # The nearest entry wins: the workspace's own copy, then each folder above it.
+      v=$(awk -F'\t' -v at="$2" -v base="$d" -v p="node_modules/$3" '
+        { ver[$1] = $2 }
+        END {
+          if (base != ".") at = at == base ? "." : substr(at, length(base) + 2)
+          while (at != ".") {
+            if ((at "/" p) in ver) { print ver[at "/" p]; exit }
+            if (!sub(/\/[^\/]*$/, "", at)) at = "."
+          }
+          print ver[p]
+        }' "$lock")
+    fi
+    if [ -n "$v" ] || [ "$d" = . ]; then break; fi
+    case "$d" in */*) d=${d%/*} ;; *) d=. ;; esac
+  done
+  [ -n "$v" ] || v=$(awk -F'\t' -v d="$2" '$1 == d { print $2; exit }' "$WORK/$4.packages")
+  sed -nE 's/^[~^=v]*([0-9]+)(\.[0-9x*]+)*([-+][0-9A-Za-z.+-]*)?$/\1/p' <<<"$v"
+}
+
+# Print a stack: line per app, a note when two frameworks use the same folder, and a
+# note for a rules file whose framework is gone.
+report_stacks() { # project
+  local f d p v name label o other last
+  for f in "$TEMPLATES"/stacks/*.md; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f" .md); label=$(stack_meta "$f" stack); last=""
+    if [ ! -s "$WORK/$name.apps" ]; then
+      [ ! -f "$1/.claude/rules/maltar-$name.md" ] ||
+        echo "note: .claude/rules/maltar-$name.md is installed, but no $label app was found"
+      continue
+    fi
+    while IFS=$'\t' read -r d p; do
+      # Apps that share a package.json share its version.
+      if [ "$p" != "$last" ]; then v=$(stack_major "$1" "$p" "$(stack_meta "$f" package)" "$name"); last=$p; fi
+      echo "stack: $label ${v:-(version unknown)} in $d"
+    done <"$WORK/$name.apps"
+    for o in "$TEMPLATES"/stacks/*.md; do
+      [ "$o" != "$f" ] || break
+      other=$(basename "$o" .md)
+      cut -f1 "$WORK/$other.apps" | while IFS= read -r d; do
+        if cut -f1 "$WORK/$name.apps" | grep -qxF -e "$d"; then
+          echo "note: $(stack_meta "$o" stack) and $label share files in $d, so narrow paths: in their rules files to each app's folder"
+        fi
+      done
+    done
+  done
 }
 
 # Settings patch from the plugin manifest: marketplace source repo and plugin key.
@@ -74,7 +323,7 @@ settings_desired() { # current-file-or-empty patch
     fi
     jq --argjson p "$patch" '. * $p' <<<"$base"
   else
-    python3 - "$cur" "$patch" <<'PY'
+    python3 -I - "$cur" "$patch" <<'PY'
 import json, sys
 cur, patch = sys.argv[1], json.loads(sys.argv[2])
 try:
@@ -140,7 +389,7 @@ merge_section() { # file section-file
 
 # Write the AGENTS.md section to <file>: the team rules inline, without their
 # frontmatter, for tools that read AGENTS.md rather than .claude/rules/.
-write_agents_section() { # file
+write_agents_section() { # project file
   {
     echo "$BEGIN"
     echo "## Team rules (maltar)"
@@ -154,10 +403,21 @@ write_agents_section() { # file
         lead && /^$/ { next } { lead = 0; print }' "$TEMPLATES/rules/$r.md" |
         sed 's/^# /### /' || return 1
     done
+    # Stack rules are path-scoped and AGENTS.md is not, so point to them by folder.
+    # Skip a file that is neither installed nor part of this run.
+    local f name head=0
+    for f in ${STACKS[@]+"${STACKS[@]}"}; do
+      name=$(basename "$f" .md)
+      [ -f "$1/.claude/rules/maltar-$name.md" ] || [[ " $WRITING " == *" .claude/rules/maltar-$name.md "* ]] || continue
+      [ $head = 1 ] || printf '\n### Framework rules\n'
+      head=1
+      echo "- $(stack_meta "$f" stack) code in $(cut -f1 "$WORK/$name.apps" |
+        awk 'NR > 1 { printf ", " } { printf "%s", ($0 == "." ? "the project root" : "`" $0 "`") }'): read \`.claude/rules/maltar-$name.md\` before changing it."
+    done
     echo
     echo "This section is managed by \`/maltar:init\`. Edits between the markers are shown as a diff on the next run."
     echo "$END"
-  } >"$1"
+  } >"$2"
 }
 
 # Write the desired content of <target> to stdout. For settings.json, empty output
@@ -171,10 +431,15 @@ desired() { # project target
       if [ ! -f "$f" ] && needs_agents_import "$proj"; then printf '@AGENTS.md\n\n'; fi
       merge_section "$f" "$SEC" ;;
     AGENTS.md)
-      write_agents_section "$SEC" || return 1
+      write_agents_section "$proj" "$SEC" || return 1
       merge_section "$f" "$SEC" ;;
     .claude/rules/maltar-*.md)
-      local r=${t#.claude/rules/maltar-}; cat "$TEMPLATES/rules/$r" ;;
+      local r=${t#.claude/rules/maltar-}
+      if [ ! -f "$TEMPLATES/stacks/$r" ]; then cat "$TEMPLATES/rules/$r"; return; fi
+      printf -- '---\npaths:\n'
+      sed "s/'/''/g; s/.*/  - '&'/" "$WORK/${r%.md}.paths"
+      # The template's own frontmatter is for this script, so print from its end.
+      awk 'n >= 2 { print } /^---$/ && n < 2 { if (++n == 2) print }' "$TEMPLATES/stacks/$r" ;;
     .claude/maltar/routing.md) cat "$ROUTING_DEFAULT" ;;
     .claude/settings.json)
       local cur=""; [ -f "$f" ] && cur=$f
@@ -211,9 +476,12 @@ status_of() { # project target outfile
 cmd_plan() {
   local proj=${1:-.} t s
   [ -d "$proj" ] || die "no such directory: $proj"
+  add_stack_targets "$proj"
   add_agents_target "$proj"
   git -C "$proj" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
     echo "note: $proj is not a git repository, so these files cannot be committed and shared with the team"
+  report_stacks "$proj"
+  WRITING="${TARGETS[*]}"
   for t in "${TARGETS[@]}"; do
     s=$(status_of "$proj" "$t" "$TMP")
     echo "$s $t"
@@ -230,7 +498,9 @@ cmd_apply() {
   local proj=${1:?usage: init.sh apply <project-dir> <target>...}; shift
   [ -d "$proj" ] || die "no such directory: $proj"
   [ $# -gt 0 ] || die "name at least one target"
+  add_stack_targets "$proj"
   add_agents_target "$proj"
+  WRITING="$*"
   local arg t dest s
   for arg in "$@"; do
     t=${arg%.maltar-new}; dest="$proj/$arg"
@@ -248,7 +518,10 @@ cmd_apply() {
 
 TMP=$(mktemp "${TMPDIR:-/tmp}/maltar-init.XXXXXX")
 SEC=$(mktemp "${TMPDIR:-/tmp}/maltar-init.XXXXXX")
-trap 'rm -f "$TMP" "$SEC"' EXIT
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/maltar-init.XXXXXX")
+FILES="$WORK/files"
+WRITING=""  # the targets this run writes, or would write
+trap 'rm -rf "$TMP" "$SEC" "$WORK"' EXIT
 
 case "${1:-}" in
   plan) shift; cmd_plan "$@" ;;
