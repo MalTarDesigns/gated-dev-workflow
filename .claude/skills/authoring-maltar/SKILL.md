@@ -31,6 +31,8 @@ claude plugin validate plugins/maltar --strict   # one warning expected: no vers
 bash scripts/scrub.sh
 ```
 
+When a shell script changed, run `shellcheck --severity=warning` on it, and run `scripts/test-init-release.sh` on a Mac with its own `/bin/bash`. Why: users run these scripts with bash 3.2 and BSD tools, CI tests only Linux, and macOS `awk` once rejected a line in `init.sh` that passed everywhere else.
+
 Add a CHANGELOG entry under `[Unreleased]`. When a change affects triage or gates, run the eval suite on Sonnet and on Opus, as in the README.
 
 ## Refreshing the rules
