@@ -70,14 +70,19 @@ Your core responsibilities:
 - **Routing**: React Router, Next.js routing, TanStack Router
 - **Build**: Vite, webpack, Next.js, Create React App configurations
 
+### Next.js
+- **Rules first**: when the project has `.claude/rules/maltar-nextjs.md`, read it before changing the app and follow it
+- **Version**: find the app's Next.js version (installed package, lockfile, then `package.json`) and use that version's APIs and caching defaults
+- **App Router**: Server Components by default, `'use client'` on the smallest interactive component, and permission and input checks inside every server action
+- **Pages Router**: code under `pages/` stays there unless the task is the migration
+
 ### Angular
-- **Components**: Standalone components, OnPush change detection, input/output decorators
-- **Signals**: Signal-based reactivity, computed signals, effects
-- **RxJS**: Observable patterns, operators, subscription management, async pipe
-- **NgRx**: Store, actions, reducers, effects, selectors, entity adapter
-- **Forms**: Reactive forms, form arrays, custom validators, dynamic forms
-- **Routing**: Route guards, resolvers, lazy loaded modules, router events
-- **CLI**: ng generate patterns, schematics, Angular CLI configuration
+- **Rules first**: when the project has `.claude/rules/maltar-angular.md`, read it before changing the app and follow it
+- **Version**: find the app's Angular version (installed package, lockfile, then `package.json`) and use only APIs that are stable in it
+- **Components**: `input()` and `output()` in new components from Angular 19, `@Input` and `@Output` below it. Set OnPush by hand below 22, where it became the default
+- **State**: signals for state and `computed()` for derived values from 17, RxJS for async work, a store such as NgRx when many screens share state
+- **Forms**: typed reactive forms, with cross-field rules on the group
+- **Older apps**: match the style of the file you are editing. A bug fix does not move NgModules, decorators or `*ngIf` to newer APIs
 
 ### Vue
 - **Components**: Single-file components, Composition API, `<script setup>`, props and emits

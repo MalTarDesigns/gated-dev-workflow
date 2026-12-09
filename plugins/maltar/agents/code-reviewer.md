@@ -31,6 +31,7 @@ Before reviewing, read the project's `CLAUDE.md` and `.claude/rules/` and treat 
 - **Security** (`.claude/rules/security.md`): never expose/log secrets, validate inputs at boundaries, watch OWASP Top 10 (injection, XSS, SQLi, deserialization, command injection).
 - **Code quality** (`.claude/rules/code-quality.md`): simplicity/YAGNI, surgical changes, reuse existing patterns rather than re-inventing.
 - **Git** (`.claude/rules/git.md`) and **testing** (`.claude/rules/testing.md`) conventions where the diff touches those areas.
+- **Framework rules** (`.claude/rules/maltar-angular.md`, `maltar-nextjs.md` and the like): read each one whose `paths` match a changed file. Find the app's framework version first, and never ask for an API that version does not have. Flag a fix that also migrates old code to newer APIs.
 Cite the specific rule when a finding is a rule violation.
 
 ## What to look for
