@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- MalTar is now developed in this repository, through pull requests, instead of in a private repository that copied each release here as one commit. Plans and reviews for past versions are in `specs/`, and `main` requires the `check` job, which runs the scrub, to pass before a merge.
+- MalTar is now developed in this repository, through pull requests, instead of in a private repository that copied each release here as one commit. Plans stay with the maintainer, and each pull request describes its plan and carries its proof. `main` requires the `check` job, which runs the scrub, to pass before a merge.
 
 ### Removed
 
@@ -77,7 +77,7 @@ First public release.
 
 ## [0.4.0] - 2026-11-09
 
-The "worth doing" items from the pre-launch review (`specs/prelaunch-review/review.md`, items 12 to 17), apart from those deferred below.
+The "worth doing" items from the pre-launch review (items 12 to 17), apart from those deferred below.
 
 ### Added
 
