@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `scripts/release-public.sh`, the export to this repository, with its tests and the `export-ignore` entries in `.gitattributes`. `scripts/test-init-release.sh` is now `scripts/test-init.sh`.
 
+### Fixed
+
+- Triage no longer wavers between Full and Project on a request that lists separately useful pieces whose finished shape cannot be stated yet, such as billing with plans, proration and dunning. `triage.md` now says rule 0 wins over rule 1 there. The `triage/07-subscription-billing` case was labeled before the Project tier existed and expected Full; it now expects Project.
+
 ## [0.6.1] - 2026-12-03
 
 ### Changed

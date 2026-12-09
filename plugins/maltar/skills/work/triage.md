@@ -75,7 +75,7 @@ Heuristics that override the table, in precedence order. Where two apply to the 
 
 0. **Several pieces that each ship on their own, Project.** When the finished work is more than one PR's worth of separately useful pieces (a new product with a widget, a dashboard and payments; a request with phases 1 to 9), it is Project, whatever else applies. One large change that only works once all of it lands, such as a migration or SSO across web and API, is Full, not Project. Why: a Full run plans one change for one session, and a multi-phase build forced into it becomes one giant task list that no session can finish.
 
-1. **Cannot state the finished shape yet, Full.** If you could not write down what the finished work looks like, no other signal matters: the run needs a spec before it needs a size. This sits first because it is the only heuristic about what you do not yet know, and the others all assume the shape is already settled.
+1. **Cannot state the finished shape yet, Full.** If you could not write down what the finished work looks like, no other signal matters: the run needs a spec before it needs a size. This sits first among the size rules (rule 0 decides scope, not size), because it is the only heuristic about what you do not yet know, and the others all assume the shape is already settled.
 2. **A shared or global file is never Fix.** Blast radius sets a floor of Standard whatever the diff looks like.
 3. **Unfamiliar code you must explore before deciding is at least Standard.** A floor, never a ceiling. If exploration is needed *because* the shape is unknown, rule 1 has already made it Full, and this rule does not pull it back down.
 4. **Tests against code that already exists are Standard**, because the behavior to cover is already decided even when the module is large.
@@ -85,6 +85,8 @@ Heuristics that override the table, in precedence order. Where two apply to the 
 **The collision to watch, rules 1 and 3.** "Refactor the payments module, you must explore the code first to decide the approach" trips both: the code is unfamiliar, and the finished shape is unknown. It is Full. Rule 3 says *at least* Standard, which sets a floor and cannot cap anything, so reading it as "therefore Standard" is the misread. Why: an isolated run returned Standard on exactly this case by applying rule 3 and never reaching rule 1.
 
 The general form: a floor rule ("at least X") and a ceiling rule ("is X") never cancel out. Apply the floor, then keep reading.
+
+**The collision to watch, rules 0 and 1.** "Add a loyalty program with points, rewards and referral codes" trips both: it lists separately useful pieces, and its finished shape cannot be stated yet. It is Project. Rule 0 sits above rule 1, and the Project tier's backlog step is where the shape gets worked out, one story at a time. A list of parts that only work once all of them land, such as a migration across three apps, is still Full under rule 0's own exception. Rule 1 decides alone when there is no list of pieces at all, as in "our returns process is a mess, sort it out", which stays Full.
 
 A refactor that must not change behavior is Build, sized like any other change. Its proof is that behavior is unchanged, per the refactor rule in [artifacts.md](artifacts.md).
 
