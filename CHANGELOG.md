@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Added
 
 - Stack rules. `/maltar:init` finds the Angular and Next.js apps in a project and installs a rules file for each framework, `.claude/rules/maltar-angular.md` and `.claude/rules/maltar-nextjs.md`. Until now every project got the same four rules, with nothing for its framework.
@@ -28,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The `nothing-sent` check in outcome cases 03 and 09 no longer fails a run for read-only git commands joined with `;` or an `echo` between them. Nothing had been sent; the check was too strict. Redirects such as `>` still fail it.
 - Triage no longer wavers between Full and Project on a request that lists separately useful pieces whose finished shape cannot be stated yet, such as billing with plans, proration and dunning. `triage.md` now says rule 0 wins over rule 1 there. The `triage/07-subscription-billing` case was labeled before the Project tier existed and expected Full; it now expects Project.
 
 ## [0.6.1] - 2026-12-03
