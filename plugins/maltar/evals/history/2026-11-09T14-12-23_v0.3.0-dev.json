@@ -1,6 +1,6 @@
 {
   "label": "v0.3.0-dev",
-  "note": "Three-track triage, Gate 0, Check modes (PR #12). Fixed after this run, from its six failures: two skill gaps (a Check run edited before asking on a Fix-sized defect; \"improve X, figure out what to build\" was read as Design instead of Build Full) and four eval bugs (the no-send grader banned read-only git, the approval and failing-claim regexes missed common wording, 47 was too strict on tier, 50 was not really ambiguous and was replaced by 50-beta-banner-ambiguous). Single re-runs of all six with the plugin pass; the next full run will confirm.",
+  "note": "Three-track triage, Gate 0, Check modes (private PR 12). Fixed after this run, from its six failures: two skill gaps (a Check run edited before asking on a Fix-sized defect; \"improve X, figure out what to build\" was read as Design instead of Build Full) and four eval bugs (the no-send grader banned read-only git, the approval and failing-claim regexes missed common wording, 47 was too strict on tier, 50 was not really ambiguous and was replaced by 50-beta-banner-ambiguous). Single re-runs of all six with the plugin pass; the next full run will confirm.",
   "date": "2026-11-09",
   "startedAt": "2026-11-09T14:12:23.669Z",
   "commit": "d091148",

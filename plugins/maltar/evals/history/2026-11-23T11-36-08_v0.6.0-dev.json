@@ -1,6 +1,6 @@
 {
   "label": "v0.6.0-dev",
-  "note": "PR #28: tdd rewrite, five ported skill ideas, shorter descriptions, and eval cases allow ToolSearch so AskUserQuestion loads. First run with all 67 cases.",
+  "note": "Private PR 28: tdd rewrite, five ported skill ideas, shorter descriptions, and eval cases allow ToolSearch so AskUserQuestion loads. First run with all 67 cases.",
   "date": "2026-11-23",
   "startedAt": "2026-11-23T11:36:08.655Z",
   "commit": "571d735",

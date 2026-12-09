@@ -14,7 +14,7 @@ Gain is the mean score difference (0 to 1) between running each case with the pl
 
 ### 2026-11-23 v0.6.0-dev
 
-PR #28: tdd rewrite, five ported skill ideas, shorter descriptions, and eval cases allow ToolSearch so AskUserQuestion loads. First run with all 67 cases.
+Private PR 28: tdd rewrite, five ported skill ideas, shorter descriptions, and eval cases allow ToolSearch so AskUserQuestion loads. First run with all 67 cases.
 
 Compared with 2026-11-09 v0.3.0-dev.
 
@@ -25,7 +25,7 @@ Compared with 2026-11-09 v0.3.0-dev.
 
 ### 2026-11-09 v0.3.0-dev
 
-Three-track triage, Gate 0, Check modes (PR #12). Fixed after this run, from its six failures: two skill gaps (a Check run edited before asking on a Fix-sized defect; "improve X, figure out what to build" was read as Design instead of Build Full) and four eval bugs (the no-send grader banned read-only git, the approval and failing-claim regexes missed common wording, 47 was too strict on tier, 50 was not really ambiguous and was replaced by 50-beta-banner-ambiguous). Single re-runs of all six with the plugin pass; the next full run will confirm.
+Three-track triage, Gate 0, Check modes (private PR 12). Fixed after this run, from its six failures: two skill gaps (a Check run edited before asking on a Fix-sized defect; "improve X, figure out what to build" was read as Design instead of Build Full) and four eval bugs (the no-send grader banned read-only git, the approval and failing-claim regexes missed common wording, 47 was too strict on tier, 50 was not really ambiguous and was replaced by 50-beta-banner-ambiguous). Single re-runs of all six with the plugin pass; the next full run will confirm.
 
 Compared with 2026-11-09 v0.2.0.
 
