@@ -29,7 +29,7 @@ END='<!-- maltar:end -->'
 RULES=(security testing code-quality git)
 
 TARGETS=(CLAUDE.md)
-for r in "${RULES[@]}"; do TARGETS+=(".claude/rules/maltar-$r.md"); done
+for r in "${RULES[@]}"; do TARGETS+=(".claude/rules/$r.md"); done
 TARGETS+=(.claude/maltar/routing.md .claude/settings.json .gitignore)
 
 # AGENTS.md is a target only in a project that already has one, and only when it is
@@ -52,7 +52,7 @@ json_field() { # file key
 }
 
 # Stack rules: one file per framework in templates/stacks/, installed as
-# .claude/rules/maltar-<name>.md when the project uses that framework. The
+# .claude/rules/<name>.md when the project uses that framework. The
 # template's frontmatter tells this script how to find the apps, so adding an npm
 # framework means adding a file:
 #   stack      name shown to the user
@@ -236,7 +236,7 @@ add_stack_targets() { # project
       for o in "$WORK"/*.markers; do [ "$o" = "$WORK/$name.markers" ] || cat "$o"; done
     } >"$WORK/$name.bounds"
     place_stack "$f" "$name"
-    STACKS+=("$f"); TARGETS+=(".claude/rules/maltar-$name.md")
+    STACKS+=("$f"); TARGETS+=(".claude/rules/$name.md")
   done
 }
 
@@ -278,8 +278,11 @@ report_stacks() { # project
     [ -f "$f" ] || continue
     name=$(basename "$f" .md); label=$(stack_meta "$f" stack); last=""
     if [ ! -s "$WORK/$name.apps" ]; then
-      [ ! -f "$1/.claude/rules/maltar-$name.md" ] ||
-        echo "note: .claude/rules/maltar-$name.md is installed, but no $label app was found"
+      local old
+      for old in "$name.md" "maltar-$name.md"; do
+        [ ! -f "$1/.claude/rules/$old" ] ||
+          echo "note: .claude/rules/$old is installed, but no $label app was found"
+      done
       continue
     fi
     while IFS=$'\t' read -r d p; do
@@ -394,7 +397,7 @@ write_agents_section() { # project file
     echo "$BEGIN"
     echo "## Team rules (maltar)"
     echo
-    echo "The same rules as \`.claude/rules/maltar-*.md\`, here for tools that read AGENTS.md (Codex, Cursor, Copilot, Gemini)."
+    echo "The same rules as in \`.claude/rules/\`: \`security.md\`, \`testing.md\`, \`code-quality.md\` and \`git.md\`, here for tools that read AGENTS.md (Codex, Cursor, Copilot, Gemini)."
     local r
     for r in "${RULES[@]}"; do
       echo
@@ -408,11 +411,11 @@ write_agents_section() { # project file
     local f name head=0
     for f in ${STACKS[@]+"${STACKS[@]}"}; do
       name=$(basename "$f" .md)
-      [ -f "$1/.claude/rules/maltar-$name.md" ] || [[ " $WRITING " == *" .claude/rules/maltar-$name.md "* ]] || continue
+      [ -f "$1/.claude/rules/$name.md" ] || [ -f "$1/.claude/rules/maltar-$name.md" ] || [[ " $WRITING " == *" .claude/rules/$name.md "* ]] || continue
       [ $head = 1 ] || printf '\n### Framework rules\n'
       head=1
       echo "- $(stack_meta "$f" stack) code in $(cut -f1 "$WORK/$name.apps" |
-        awk 'NR > 1 { printf ", " } { printf "%s", ($0 == "." ? "the project root" : "`" $0 "`") }'): read \`.claude/rules/maltar-$name.md\` before changing it."
+        awk 'NR > 1 { printf ", " } { printf "%s", ($0 == "." ? "the project root" : "`" $0 "`") }'): read \`.claude/rules/$name.md\` before changing it."
     done
     echo
     echo "This section is managed by \`/maltar:init\`. Edits between the markers are shown as a diff on the next run."
@@ -433,8 +436,8 @@ desired() { # project target
     AGENTS.md)
       write_agents_section "$proj" "$SEC" || return 1
       merge_section "$f" "$SEC" ;;
-    .claude/rules/maltar-*.md)
-      local r=${t#.claude/rules/maltar-}
+    .claude/rules/*.md)
+      local r=${t#.claude/rules/}
       if [ ! -f "$TEMPLATES/stacks/$r" ]; then cat "$TEMPLATES/rules/$r"; return; fi
       printf -- '---\npaths:\n'
       sed "s/'/''/g; s/.*/  - '&'/" "$WORK/${r%.md}.paths"
@@ -462,19 +465,27 @@ desired() { # project target
   esac
 }
 
-# Print create|same|differs for <target>; leaves the desired content in $2.
+# The name an older init used for a rules target, before the maltar- prefix was dropped.
+old_name() { # target
+  case "$1" in .claude/rules/*.md) echo ".claude/rules/maltar-${1#.claude/rules/}" ;; esac
+}
+
+# Print create|rename|same|differs for <target>; leaves the desired content in $2.
+# rename: the file exists only under its old name, and apply moves it, content kept.
 status_of() { # project target outfile
-  local f="$1/$2"
+  local f="$1/$2" old
   # || exit: without inherit_errexit (bash < 4.4) set -e is off in $(...), so check explicitly.
   desired "$1" "$2" >"$3" || exit 1
-  if [ ! -f "$f" ]; then echo create
+  old=$(old_name "$2")
+  if [ ! -e "$f" ] && [ ! -L "$f" ] && [ -n "$old" ] && [ -f "$1/$old" ]; then echo rename
+  elif [ ! -f "$f" ]; then echo create
   elif [ "$2" = .claude/settings.json ] && [ ! -s "$3" ]; then echo same
   elif cmp -s "$f" "$3"; then echo same
   else echo differs; fi
 }
 
 cmd_plan() {
-  local proj=${1:-.} t s
+  local proj=${1:-.} t s old
   [ -d "$proj" ] || die "no such directory: $proj"
   add_stack_targets "$proj"
   add_agents_target "$proj"
@@ -485,6 +496,12 @@ cmd_plan() {
   for t in "${TARGETS[@]}"; do
     s=$(status_of "$proj" "$t" "$TMP")
     echo "$s $t"
+    old=$(old_name "$t")
+    if [ "$s" = rename ]; then
+      echo "note: $old moves to $t, with its content kept"
+    elif [ -n "$old" ] && [ -f "$proj/$old" ]; then
+      echo "note: $old is still there from an older init, so Claude loads both. Delete it once $t is right"
+    fi
     if [ "$s" = differs ] && [ -L "$proj/$t" ]; then
       echo "note: $t is a link to $(readlink "$proj/$t"), overwriting writes into that file"
     fi
@@ -507,6 +524,11 @@ cmd_apply() {
     [[ " ${TARGETS[*]} " == *" $t "* ]] || die "unknown target: $arg"
     s=$(status_of "$proj" "$t" "$TMP")
     if [ "$s" = same ]; then echo "same $arg"; continue; fi
+    if [ "$s" = rename ] && [ "$arg" != "$t" ]; then die "$t is a rename, so name $t itself, not $arg"; fi
+    if [ "$s" = rename ]; then
+      mv "$proj/$(old_name "$t")" "$dest"
+      echo "renamed $(old_name "$t") to $arg"; continue
+    fi
     mkdir -p "$(dirname "$dest")"
     # Redirecting into the file keeps an existing file's mode; a new file gets
     # the umask default (0644 under umask 022), not mktemp's 0600.

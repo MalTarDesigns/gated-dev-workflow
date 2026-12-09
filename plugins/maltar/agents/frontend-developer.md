@@ -71,13 +71,13 @@ Your core responsibilities:
 - **Build**: Vite, webpack, Next.js, Create React App configurations
 
 ### Next.js
-- **Rules first**: when the project has `.claude/rules/maltar-nextjs.md`, read it before changing the app and follow it
+- **Rules first**: when the project has `.claude/rules/nextjs.md`, read it before changing the app and follow it
 - **Version**: find the app's Next.js version (installed package, lockfile, then `package.json`) and use that version's APIs and caching defaults
 - **App Router**: Server Components by default, `'use client'` on the smallest interactive component, and permission and input checks inside every server action
 - **Pages Router**: code under `pages/` stays there unless the task is the migration
 
 ### Angular
-- **Rules first**: when the project has `.claude/rules/maltar-angular.md`, read it before changing the app and follow it
+- **Rules first**: when the project has `.claude/rules/angular.md`, read it before changing the app and follow it
 - **Version**: find the app's Angular version (installed package, lockfile, then `package.json`) and use only APIs that are stable in it
 - **Components**: `input()` and `output()` in new components from Angular 19, `@Input` and `@Output` below it. Set OnPush by hand below 22, where it became the default
 - **State**: signals for state and `computed()` for derived values from 17, RxJS for async work, a store such as NgRx when many screens share state

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Rule files are named for what they cover: `/maltar:init` installs `.claude/rules/angular.md`, `nextjs.md`, `security.md`, `testing.md`, `code-quality.md` and `git.md`, without the `maltar-` prefix. The folder already says they are rules.
+- **Existing projects:** run `/maltar:init` again. Its plan shows each old file as `rename`, and applying it moves `maltar-testing.md` to `testing.md` and so on, with the content kept, team edits included. Until then the old names keep working. If a project has both an old and a new file, init says so and leaves the old one for you to delete, since Claude would load both.
+
 ## [0.7.0] - 2026-12-09
 
 ### Added
