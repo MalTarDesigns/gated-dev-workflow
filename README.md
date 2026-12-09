@@ -212,6 +212,7 @@ Every full eval run is recorded, so you can see whether each release does better
 <!-- eval-history:begin -->
 | Date | Run | Model | Cases passed | By suite | Pass rate | Gain, all cases | Gain, outcome cases | Cost |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-09 | v0.7.0 | sonnet | 83 of 84 | negative 6/6, outcome 9/11, stack 13/13, triage 54/54 | 98% | +0.67 | +0.23 | $11.54 |
 | 2026-12-09 | v0.7.0-dev | sonnet | 84 of 84 | negative 6/6, outcome 11/11, stack 13/13, triage 53/54 | 99% | +0.68 | +0.30 | $11.56 |
 | 2026-11-23 | v0.6.0-dev | sonnet | 67 of 67 | negative 6/6, outcome 10/10, triage 51/51 | 100% | +0.80 | +0.28 | $8.43 |
 | 2026-11-09 | v0.3.0-dev | sonnet | 60 of 66 | negative 6/6, outcome 6/9, triage 48/51 | 91% | +0.77 | +0.18 | $7.51 |

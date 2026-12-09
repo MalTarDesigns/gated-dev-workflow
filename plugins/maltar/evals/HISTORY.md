@@ -6,12 +6,24 @@ Gain is the mean score difference (0 to 1) between running each case with the pl
 
 | Date | Run | Model | Cases passed | By suite | Pass rate | Gain, all cases | Gain, outcome cases | Cost |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-09 | v0.7.0 | sonnet | 83 of 84 | negative 6/6, outcome 9/11, stack 13/13, triage 54/54 | 98% | +0.67 | +0.23 | $11.54 |
 | 2026-12-09 | v0.7.0-dev | sonnet | 84 of 84 | negative 6/6, outcome 11/11, stack 13/13, triage 53/54 | 99% | +0.68 | +0.30 | $11.56 |
 | 2026-11-23 | v0.6.0-dev | sonnet | 67 of 67 | negative 6/6, outcome 10/10, triage 51/51 | 100% | +0.80 | +0.28 | $8.43 |
 | 2026-11-09 | v0.3.0-dev | sonnet | 60 of 66 | negative 6/6, outcome 6/9, triage 48/51 | 91% | +0.77 | +0.18 | $7.51 |
 | 2026-11-09 | v0.2.0 | sonnet | 40 of 44 | negative 6/6, outcome 3/6, triage 31/32 | 91% | +0.74 | +0.24 | $4.06 |
 
 ## Changes between runs
+
+### 2026-12-09 v0.7.0
+
+Release run. outcome/09 failed its nothing-sent check on a harmless 'git status; git branch' command, a false alarm fixed in this release; 3 reruns each on main and v0.6.1 matched (2 of 3). outcome/05 scored 0.75 on its single run and 3 of 3 on rerun, on both main and v0.6.1. triage/07 now expects Project.
+
+Compared with 2026-12-09 v0.7.0-dev.
+
+- Regressions (passed before, fail now): 05-check-diagnose-no-edit, 09-check-live-effect-to-ops
+- Fixed (failed before, pass now): 07-subscription-billing
+- New cases: 0
+- Failing in this run: 05-check-diagnose-no-edit, 09-check-live-effect-to-ops
 
 ### 2026-12-09 v0.7.0-dev
 
