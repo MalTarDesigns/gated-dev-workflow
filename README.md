@@ -121,7 +121,9 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
    /maltar:init
    ```
 
-   It writes a maltar section in `CLAUDE.md`, four rule files under `.claude/rules/`, the routing table at `.claude/maltar/routing.md`, the marketplace and plugin entries in `.claude/settings.json`, and a `tmp/` line in `.gitignore`. When the project already has an `AGENTS.md`, it also offers to add the four rules there, so Codex, Cursor, Copilot and Gemini follow them too. For any file that already exists and differs, it shows a diff and asks before changing it. It is safe to re-run: on an unchanged project it writes nothing.
+   It writes a maltar section in `CLAUDE.md`, four rule files under `.claude/rules/`, stack rules for Angular and Next.js apps, the routing table at `.claude/maltar/routing.md`, the marketplace and plugin entries in `.claude/settings.json`, and a `tmp/` line in `.gitignore`. When the project already has an `AGENTS.md`, it also offers to add the four rules there, so Codex, Cursor, Copilot and Gemini follow them too. For any file that already exists and differs, it shows a diff and asks before changing it. It is safe to re-run: on an unchanged project it writes nothing.
+
+   **Stack rules.** In a project that uses Angular or Next.js, init also installs a short rules file for that framework, `.claude/rules/maltar-angular.md` or `.claude/rules/maltar-nextjs.md`. It shows which apps and versions it found, and in a monorepo each file loads only for its own app's folders. The rules make Claude check the app's version first, so an older app is not given newer APIs, and the project's existing patterns win. Each rule's measured effect is in [STACK-RULES.md](plugins/maltar/evals/STACK-RULES.md). Other stacks get the four team rules only.
 
 5. Run a task:
 
@@ -210,6 +212,7 @@ Every full eval run is recorded, so you can see whether each release does better
 <!-- eval-history:begin -->
 | Date | Run | Model | Cases passed | By suite | Pass rate | Gain, all cases | Gain, outcome cases | Cost |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-09 | v0.7.0-dev | sonnet | 84 of 84 | negative 6/6, outcome 11/11, stack 13/13, triage 53/54 | 99% | +0.68 | +0.30 | $11.56 |
 | 2026-11-23 | v0.6.0-dev | sonnet | 67 of 67 | negative 6/6, outcome 10/10, triage 51/51 | 100% | +0.80 | +0.28 | $8.43 |
 | 2026-11-09 | v0.3.0-dev | sonnet | 60 of 66 | negative 6/6, outcome 6/9, triage 48/51 | 91% | +0.77 | +0.18 | $7.51 |
 | 2026-11-09 | v0.2.0 | sonnet | 40 of 44 | negative 6/6, outcome 3/6, triage 31/32 | 91% | +0.74 | +0.24 | $4.06 |

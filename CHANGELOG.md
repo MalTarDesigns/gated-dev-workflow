@@ -6,9 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Stack rules. `/maltar:init` finds the Angular and Next.js apps in a project and installs a rules file for each framework, `.claude/rules/maltar-angular.md` and `.claude/rules/maltar-nextjs.md`. Until now every project got the same four rules, with nothing for its framework.
+  - The plan shows each app with its version, for example `stack: Angular 19 in apps/admin`.
+  - In a monorepo, each file's `paths:` covers only its own app's folders.
+  - The rules tell Claude to check the app's version before using them, and to keep a bug fix in an older app small.
+  - A project with neither framework gets the same files as before.
+  - `AGENTS.md` gets a pointer to the stack rules instead of a copy, because it cannot limit rules to some folders.
+- A `stack` eval suite of 13 cases that compares the same tasks with and without the rules. Rules that made no difference were cut. Results are in `plugins/maltar/evals/STACK-RULES.md`.
+
 ### Changed
 
 - MalTar is now developed in this repository, through pull requests, instead of in a private repository that copied each release here as one commit. Plans stay with the maintainer, and each pull request describes its plan and carries its proof. `main` requires the `check` job, which runs the scrub, to pass before a merge.
+- `frontend-developer` has a Next.js section, and its Angular section now says which API to use from which version. It used to name the older input and output decorators as the default.
+- `code-reviewer` checks a change against the matching stack rules, and does not ask for an API the project's version lacks.
 
 ### Removed
 
