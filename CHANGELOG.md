@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- MalTar is now developed in this repository, through pull requests, instead of in a private repository that copied each release here as one commit. Plans stay with the maintainer, and each pull request describes its plan and carries its proof. `main` requires the `check` job, which runs the scrub, to pass before a merge.
+
+### Removed
+
+- `scripts/release-public.sh`, the export to this repository, with its tests and the `export-ignore` entries in `.gitattributes`. `scripts/test-init-release.sh` is now `scripts/test-init.sh`.
+
 ## [0.6.1] - 2026-12-03
 
 ### Changed
@@ -24,7 +32,7 @@ First public release.
 
 ### Added
 
-- Triage treats a cause named in a ticket as a lead, not a proof. When an issue names a `file:line`, a field or a function but shows no reproduction through it, diagnose is yes. A cause the user states as the change to make ("add the null check in X") is still diagnose no. Step C now draws the line by who names the cause: the person asking for the fix, or a ticket or report written by someone else. Eval case `54-ticket-named-cause` covers it. (From #27.)
+- Triage treats a cause named in a ticket as a lead, not a proof. When an issue names a `file:line`, a field or a function but shows no reproduction through it, diagnose is yes. A cause the user states as the change to make ("add the null check in X") is still diagnose no. Step C now draws the line by who names the cause: the person asking for the fix, or a ticket or report written by someone else. Eval case `54-ticket-named-cause` covers it. (From private PR 27.)
 - A fourth Build tier, **Project**, for work too big for one run: a new product, a multi-phase build, or several deliverables that each ship on their own. It writes `specs/<slug>/project.md` and `backlog.md`: stories that each ship on their own, with acceptance criteria (`S-<n>.AC-<m>`), a tier, dependencies and 3 to 8 subtasks. It stops at approve-backlog. Then it asks at approve-start before each story, the first included, and runs that story as a normal Fix, Standard or Full run in its own folder. `/maltar:work next on <slug>` continues the backlog. Triage rule 0 sends a request to Project when its pieces each ship on their own, while one large change that only works once all of it lands stays Full. Ticket adapters gain an optional `create_backlog`: GitHub creates one issue per story, with subtasks as a task list, plus a tracking issue, and `none` keeps the backlog in the file only. `/maltar:report` knows the new tier's stops. Like the Full tier, Project skips `grill` when the brief already covers the stop condition, and writes both files before its first question.
 - `domain-glossary`, a new skill. It keeps a project's `GLOSSARY.md` of domain terms and its `docs/adr/` decision records current during grooming and design. It pins down vague words, tests definitions against concrete cases and the code, and writes each settled term at once. `grill`, the Full tier's spec step and `code-explorer` now use it, and `code-reviewer` flags names that clash with it. Before this, `tdd` referred to a glossary that nothing created.
 - `retro`, a new user-only skill (`/maltar:retro`). It reviews past runs or a named session and proposes up to 7 setup changes: pointers, checks or hooks, reviewer rules, CLAUDE.md trimming, tool use, missing information. Nothing is applied without approval.
@@ -69,7 +77,7 @@ First public release.
 
 ## [0.4.0] - 2026-11-09
 
-The "worth doing" items from the pre-launch review (`specs/prelaunch-review/review.md`, items 12 to 17), apart from those deferred below.
+The "worth doing" items from the pre-launch review (items 12 to 17), apart from those deferred below.
 
 ### Added
 
