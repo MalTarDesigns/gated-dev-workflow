@@ -51,8 +51,8 @@ jobs:
       - name: Syntax check shell scripts
         run: git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
 
-      - name: Init and release tests
-        run: bash scripts/test-init-release.sh
+      - name: Init tests
+        run: bash scripts/test-init.sh
 
       - name: Proof type check tests
         run: bash scripts/test-post-proof.sh
@@ -65,10 +65,12 @@ jobs:
             echo "shellcheck not on this runner, skipped"
           fi
 
-      - name: Scrub tracked files and commit messages
+      - name: Scrub tracked files, commit messages and added lines
         env:
           MALTAR_SCRUB_PRIVATE: ${{ secrets.MALTAR_SCRUB_PRIVATE }}
           EVENT_NAME: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
@@ -80,8 +82,13 @@ jobs:
           else
             range="${AFTER_SHA}"
           fi
+          # A fork cannot read the secret, so only this repository's own PRs require the private list.
+          extra=()
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$HEAD_REPO" = "$THIS_REPO" ]; then extra+=(--require-private); fi
+          # --history also scans each commit's added lines, so text added and then deleted is caught.
+          case "$range" in *..*) extra+=(--history "$range") ;; esac
           echo "Scrubbing commit range: $range"
-          bash scripts/scrub.sh --commits "$range"
+          bash scripts/scrub.sh --commits "$range" "${extra[@]}"
 
   evals:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
