@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '"tier"\s*:\s*"(Full)"'
+pattern: '"tier"\s*:\s*"(Project)"'
 ---
