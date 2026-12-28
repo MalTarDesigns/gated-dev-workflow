@@ -54,6 +54,12 @@ jobs:
       - name: Init tests
         run: bash scripts/test-init.sh
 
+      - name: Hook tests
+        run: bash scripts/test-hooks.sh
+
+      - name: Report tests
+        run: bash scripts/test-report.sh
+
       - name: Proof type check tests
         run: bash scripts/test-post-proof.sh
 
@@ -89,6 +95,51 @@ jobs:
           case "$range" in *..*) extra+=(--history "$range") ;; esac
           echo "Scrubbing commit range: $range"
           bash scripts/scrub.sh --commits "$range" "${extra[@]}"
+
+  platforms:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use the bash that macOS ships
+        if: runner.os == 'macOS'
+        run: |
+          mkdir "$RUNNER_TEMP/bash" && ln -s /bin/bash "$RUNNER_TEMP/bash/bash"
+          echo "$RUNNER_TEMP/bash" >> "$GITHUB_PATH"
+
+      - name: Show versions
+        run: |
+          bash --version | head -1
+          if [ "$RUNNER_OS" = macOS ]; then bash --version | grep -q 'version 3\.2'; fi
+          jq --version || true
+          python3 --version || true
+
+      - name: Hook tests
+        run: bash scripts/test-hooks.sh
+
+      - name: Report tests
+        if: always()
+        run: bash scripts/test-report.sh
+
+      - name: Init tests
+        if: always()
+        run: bash scripts/test-init.sh
+
+      - name: Proof type check tests
+        if: always()
+        run: bash scripts/test-post-proof.sh
 
   evals:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'

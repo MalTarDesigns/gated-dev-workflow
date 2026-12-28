@@ -87,8 +87,19 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
 - Claude Code v2.1.271 or later (needed for the install settings picker)
 - git
 - GitHub CLI `gh`, signed in (for the ticket step and pull requests)
-- `jq` or `python3` (for `/maltar:init`), and `python3` for `/maltar:report`
-- bash
+- `jq`, `node` or Python 3. The safety hook needs one to read each command, and without one it blocks every Bash command. `/maltar:init` needs `jq` or Python 3, and `/maltar:report` needs Python 3
+- bash (3.2 or later, so the one macOS ships is enough)
+
+It runs on macOS, Linux and Windows. CI tests the hooks and scripts on all three.
+
+### Windows
+
+Native Windows works with [Git for Windows](https://git-scm.com/download/win), whose Git Bash runs the hooks and scripts. WSL2 works like Linux.
+
+- Python from python.org is enough. It installs the `py` launcher, and the plugin finds it. The `python3` that Windows itself puts on PATH is only a Microsoft Store placeholder, and the plugin skips it.
+- The safety guard reads `C:/`, `C:\` and `/c/` paths, and also blocks `rm -rf` on the root of a drive.
+- Claude Code's sandbox runs on macOS, Linux and WSL2, so native Windows has none.
+- The eval suites and `scripts/scrub.sh` are for working on the plugin itself, on macOS or Linux. `scrub.sh` needs bash 4.4 or later.
 
 ## Quickstart
 
@@ -164,7 +175,7 @@ Edit `.claude/maltar/routing.md` to send work to your own agents. The first matc
 
 MalTar ships a PreToolUse hook on Bash that blocks:
 
-- `rm` with a recursive or force flag aimed at `/` or your home folder
+- `rm` with a recursive or force flag aimed at `/`, your home folder or, on Windows, the root of a drive
 - force-push to `main`, `master` or your configured `base_branch`, including `--all`, `--mirror` and a bare force-push from one of those branches
 - `git commit` while the current branch is `main`, `master` or your `base_branch`
 - `chmod -R 777`
@@ -187,7 +198,7 @@ For real isolation, turn on Claude Code's own sandbox: run `/sandbox`, or set `s
 
 ## Run report
 
-`/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs `python3`. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
+`/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs Python 3. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
 
 ## Privacy
 

@@ -21,6 +21,16 @@ The other checks:
 claude plugin validate plugins/maltar
 bash scripts/scrub.sh
 bash scripts/test-init.sh
+bash scripts/test-hooks.sh
+bash scripts/test-report.sh
+bash scripts/test-post-proof.sh
 ```
+
+CI runs the four test scripts on Linux, macOS (with its own bash 3.2) and Windows (Git Bash). When you change a hook or a script:
+
+- Find a program by running it, not by looking for its name. On Windows, `python3` can be a placeholder that runs nothing.
+- Remove `\r` from what `jq` and Python print. On Windows both end their lines with `\r\n`.
+- Accept `C:/` and `C:\` paths wherever `/` paths are accepted.
+- Stay within bash 3.2 and the options that BSD and GNU tools share.
 
 By contributing you agree that your work is licensed under the Apache-2.0 license in [LICENSE](LICENSE).

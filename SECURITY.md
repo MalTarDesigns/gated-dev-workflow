@@ -16,6 +16,7 @@ The plugin runs with your user's permissions. These are the parts worth reviewin
 | `hooks/stop-tests.sh` | Only when `tests_on_stop` is on: runs the project's test suite when Claude finishes a turn |
 | `skills/init/scripts/init.sh` | Writes the files listed in the README into your project, only after you approve each one |
 | `skills/pr-proof/scripts/post-proof.sh` | Edits the open pull request's description through `gh`, and refuses obvious secret patterns |
+| `skills/report/scripts/report.sh` | Finds a Python 3 that runs and starts `report.py` with it |
 | `skills/report/scripts/report.py` | Reads the local run records. It writes nothing |
 
 The plugin has no telemetry. Run records stay in the plugin's local data folder. For isolation beyond the guard, use Claude Code's sandbox (`/sandbox`).
