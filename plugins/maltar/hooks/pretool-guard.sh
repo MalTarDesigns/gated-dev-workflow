@@ -40,6 +40,11 @@ if [[ -z "$cmd" ]]; then
   if ! hook_have_parser; then
     block "pretool-guard has no working JSON parser, refusing to fail open"
   fi
+  # The payload has a command, so the parser ran and failed on it.
+  has_cmd='"command"[[:space:]]*:[[:space:]]*"[^"]'
+  if [[ "$input" =~ $has_cmd ]]; then
+    block "pretool-guard could not read the command, refusing to fail open"
+  fi
   exit 0
 fi
 
@@ -76,6 +81,39 @@ is_guarded() {
   return 1
 }
 
+# Git Bash on Windows, where C:/x, C:\x and /c/x are all the same folder.
+on_windows=""
+case "${OSTYPE:-}" in msys*|cygwin*) on_windows=1 ;; esac
+
+# True for a path that does not depend on the current directory.
+is_absolute() {
+  [[ "$1" == /* ]] || [[ -n "$on_windows" && "$1" == [A-Za-z]:* ]]
+}
+
+# One spelling for a Windows path: /c/work/app, lower case because Windows
+# ignores case in file names, with repeated slashes and "/./" collapsed.
+# Sets $wp and starts no process: starting one is slow on Windows, and an rm can
+# name hundreds of files. Called only on Windows, so bash 4 syntax is safe here.
+win_path() {
+  local p="$1" rest s=/ b='\' ss=// dot=/./
+  p="${p//"$b"/$s}"
+  p="${p,,}"
+  case "$p" in [a-z]:*) rest="${p#*:}"; p="/${p%%:*}/${rest#/}" ;; esac
+  while [[ "$p" == *//* ]]; do p="${p//"$ss"/$s}"; done
+  while [[ "$p" == */./* ]]; do p="${p//"$dot"/$s}"; done
+  wp="$p"
+}
+
+# True when two typed paths name the same folder, compared as text.
+same_dir() {
+  [[ "$1" == "$2" ]] && return 0
+  [[ -n "$on_windows" ]] || return 1
+  local first
+  win_path "$1"; first="$wp"
+  win_path "$2"
+  [[ "$first" == "$wp" ]]
+}
+
 # Expand a leading ~ or $HOME in a typed path.
 # shellcheck disable=SC2088  # literal "~" in the command text is matched on purpose, not expanded
 expand_home() {
@@ -94,7 +132,7 @@ git_dir() {
   local dir="$run_dir" c="$1"
   if [[ -n "$c" ]]; then
     c=$(expand_home "$c")
-    if [[ "$c" == /* ]]; then
+    if is_absolute "$c"; then
       dir="$c"
     elif [[ -n "$run_dir_bad" ]]; then
       return 1
@@ -116,7 +154,7 @@ git_dir() {
 current_branch() {
   local dir
   dir=$(git_dir "$1") || return 1
-  if [[ -n "$sw_dir" && "$dir" == "$sw_dir" ]]; then
+  if [[ -n "$sw_dir" ]] && same_dir "$dir" "$sw_dir"; then
     [[ -z "$sw_bad" ]] || return 1
     printf '%s' "$sw_branch"
     return 0
@@ -131,9 +169,9 @@ track_cd() {
   if [[ "$t" == "-L" || "$t" == "-P" || "$t" == "--" ]]; then t="${toks[$(($1 + 1))]:-}"; fi
   [[ -n "$t" ]] || t="~"
   t=$(expand_home "$t")
+  if is_absolute "$t" && [[ "$t" != *'$'* ]]; then run_dir="$t"; run_dir_bad=""; return 0; fi
   case "$t" in
     -|*'$'*) run_dir_bad=1 ;;
-    /*) run_dir="$t"; run_dir_bad="" ;;
     *) if [[ -z "$run_dir" ]]; then run_dir_bad=1; else run_dir="$run_dir/$t"; fi ;;
   esac
 }
@@ -145,7 +183,23 @@ is_root_or_home() {
     '/'|'//'|'/.'|'/*'|'~'|'~/'|'~/.'|'~/*'|'$HOME'|'$HOME/'|'$HOME/.'|'$HOME/*'|'${HOME}'|'${HOME}/'|'${HOME}/.'|'${HOME}/*'|'~/.*'|'$HOME/.*'|'${HOME}/.*')
       return 0 ;;
   esac
-  [[ -n "${HOME:-}" && ( "$1" == "$HOME" || "$1" == "$HOME/" || "$1" == "$HOME/*" || "$1" == "$HOME/.*" ) ]]
+  if [[ -n "${HOME:-}" && ( "$1" == "$HOME" || "$1" == "$HOME/" || "$1" == "$HOME/*" || "$1" == "$HOME/.*" ) ]]; then
+    return 0
+  fi
+  [[ -n "$on_windows" ]] || return 1
+  # The same two targets in their Windows spellings, plus the root of a drive.
+  # HOME can point elsewhere, so the Windows user folder is checked as well.
+  local p h u
+  win_path "$1"; p="$wp"
+  win_path "${HOME:-}"; h="${wp%/}"
+  win_path "${USERPROFILE:-${HOME:-}}"; u="${wp%/}"
+  case "$p" in
+    '$userprofile'*) p="$u${p#\$userprofile}" ;;
+    '${userprofile}'*) p="$u${p#\$\{userprofile\}}" ;;
+  esac
+  case "$p" in */'*'|*/'.*'|*/.) p="${p%/*}" ;; esac
+  p="${p%/}"
+  [[ "$p" == /[a-z] || ( -n "$h" && "$p" == "$h" ) || ( -n "$u" && "$p" == "$u" ) ]]
 }
 
 # rm with a recursive or force flag, reading tokens from index $1.

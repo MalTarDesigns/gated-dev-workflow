@@ -41,14 +41,28 @@ add_agents_target() { # project
 
 die() { echo "init.sh: $*" >&2; exit 1; }
 
-if command -v jq >/dev/null 2>&1; then JSON=jq
-elif command -v python3 >/dev/null 2>&1; then JSON=python3
-else die "needs jq or python3 for the settings merge"; fi
+# Pick the JSON tool by running it, never by looking for its name. Why: on Windows,
+# "python3" can be the Microsoft Store placeholder, which is on PATH but runs nothing.
+# "py -3" is the launcher the python.org installer adds there.
+JSON="" PY=""
+if [ "$(printf '{}' | jq -c . 2>/dev/null | LC_ALL=C tr -d '\r')" = "{}" ]; then JSON=jq
+else
+  for p in python3 "py -3" python; do
+    if $p -I -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then JSON=python PY=$p; break; fi
+  done
+fi
+[ -n "$JSON" ] || die "needs jq or Python 3 for the settings merge, and found neither that runs (tried jq, python3, py -3, python)"
+
+# Both tools end lines with \r\n on Windows, and the \r would end up inside the values.
+# LC_ALL=C, because BSD tr stops at a byte that is not valid UTF-8.
+# Python runs with -I throughout: without it, a json.py in the project would be run.
+jq() { command jq "$@" | LC_ALL=C tr -d '\r'; }
+python() { command $PY -I -X utf8 "$@" | LC_ALL=C tr -d '\r'; }
 
 # Read a top-level string field from a JSON file.
 json_field() { # file key
   if [ "$JSON" = jq ]; then jq -r --arg k "$2" '.[$k] // empty' "$1"
-  else python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2"; fi
+  else python -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2"; fi
 }
 
 # Stack rules: one file per framework in templates/stacks/, installed as
@@ -80,7 +94,6 @@ list_files() { # project
   fi | { grep -vE '(^|/)node_modules/' || true; } | LC_ALL=C sort -u
 }
 
-# python3 runs with -I throughout: without it, a json.py in the project would be run.
 # Read JSON values as lines. Prints nothing for a missing key or invalid JSON.
 #   deps <package>   reads file names on stdin, prints "<file><TAB><version>" for each
 #                    package.json that declares the package
@@ -95,13 +108,13 @@ json_lines() {
         # One jq for all files. It stops at the first broken file, so then go one by one.
         tr '\n' '\0' <<<"$list" | xargs -0 jq -r --arg p "$2" "$q" 2>/dev/null >"$WORK/deps" ||
           while IFS= read -r f; do jq -r --arg p "$2" "$q" "$f" 2>/dev/null || true; done <<<"$list" >"$WORK/deps"
-        cat "$WORK/deps" ;;
+        LC_ALL=C tr -d '\r' <"$WORK/deps" ;;  # xargs runs jq itself, not the function above
       lock) jq -r --arg p "node_modules/$2" '.packages | to_entries[] | select(.key == $p or (.key | endswith("/" + $p))) |
         "\(.key)\t\(.value | objects | .version // "")"' "$3" 2>/dev/null || true ;;
       roots) jq -r '.projects[] | objects | .root // ""' "$2" 2>/dev/null || true ;;
     esac
   else
-    python3 -I -c '
+    python -c '
 import json, sys
 kind, args = sys.argv[1], sys.argv[2:]
 def obj(v):
@@ -326,7 +339,7 @@ settings_desired() { # current-file-or-empty patch
     fi
     jq --argjson p "$patch" '. * $p' <<<"$base"
   else
-    python3 -I - "$cur" "$patch" <<'PY'
+    python - "$cur" "$patch" <<'PY'
 import json, sys
 cur, patch = sys.argv[1], json.loads(sys.argv[2])
 try:
@@ -480,7 +493,8 @@ status_of() { # project target outfile
   if [ ! -e "$f" ] && [ ! -L "$f" ] && [ -n "$old" ] && [ -f "$1/$old" ]; then echo rename
   elif [ ! -f "$f" ]; then echo create
   elif [ "$2" = .claude/settings.json ] && [ ! -s "$3" ]; then echo same
-  elif cmp -s "$f" "$3"; then echo same
+  # Git for Windows checks files out with \r\n by default, which is not an edit.
+  elif cmp -s <(LC_ALL=C tr -d '\r' <"$f") <(LC_ALL=C tr -d '\r' <"$3"); then echo same
   else echo differs; fi
 }
 
@@ -506,7 +520,7 @@ cmd_plan() {
       echo "note: $t is a link to $(readlink "$proj/$t"), overwriting writes into that file"
     fi
     if [ "$s" = differs ]; then
-      diff -u --label "a/$t" --label "b/$t" "$proj/$t" "$TMP" || true
+      diff -u --label "a/$t" --label "b/$t" <(LC_ALL=C tr -d '\r' <"$proj/$t") <(LC_ALL=C tr -d '\r' <"$TMP") || true
     fi
   done
 }

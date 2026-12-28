@@ -17,7 +17,7 @@ Targets, all relative to the project root:
 5. `.gitignore`, a `tmp/` line when absent, and a `/specs/` line when the team keeps maltar's specs out of git (step 3).
 6. `AGENTS.md`, only when the project already has one as a separate file. A section between the same markers holds the four team rules inline, so Codex, Cursor, Copilot and Gemini follow them too. Claude reads them twice in that case, once from `.claude/rules/` and once through the `@AGENTS.md` import. The AGENTS.md copy has no path scoping, so the testing and code-quality rules apply to every file there. init keeps both copies in step. Stack rules are left out on purpose: without path scoping, Angular rules would apply to every file. The section names each framework's app folders and the rules file to read instead.
 
-The script is `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh`. It needs `jq` or `python3`.
+The script is `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh`. It needs `jq` or Python 3 (`python3`, `py -3` or `python`), and says so when none of them runs.
 
 ## Stack rules
 

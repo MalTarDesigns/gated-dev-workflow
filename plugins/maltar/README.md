@@ -32,8 +32,10 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
 - Claude Code v2.1.271 or later (needed for the install settings picker)
 - git
 - GitHub CLI `gh`, signed in (for the ticket step and pull requests)
-- `jq`, `node` or `python3`. The safety hook needs one to read each command, and without one it blocks every Bash command. `/maltar:init` also needs `jq` or `python3`, and `/maltar:report` needs `python3`
-- bash
+- `jq`, `node` or Python 3. The safety hook needs one to read each command, and without one it blocks every Bash command. `/maltar:init` needs `jq` or Python 3, and `/maltar:report` needs Python 3
+- bash (3.2 or later)
+
+It runs on macOS, Linux and Windows. On Windows, install Git for Windows (for Git Bash) and Python from python.org. The plugin finds Python through the `py` launcher, so no `python3` command is needed.
 
 ## Install
 
@@ -90,7 +92,7 @@ For real isolation, turn on Claude Code's own sandbox: run `/sandbox`, or set `s
 
 ## Run report
 
-`/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs `python3`. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
+`/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs Python 3. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
 
 ## Privacy
 

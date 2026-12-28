@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- CI runs the hook, init, report and proof tests on macOS and Windows as well as Linux.
+- A Windows section in the README, and tests for both hooks and the report.
+
+### Fixed
+
+- `/maltar:init` and `/maltar:report` work on Windows when `python3` is only the Microsoft Store placeholder. They now run each candidate (`python3`, `py -3`, `python`) and use the first one that works.
+- The safety guard understands Windows paths. Before, `cd C:/repo && git commit` and `git -C C:/repo commit` got through on `main`, and so did `rm -rf` on a home folder written as `C:/Users/<name>` or on the root of a drive.
+- The safety guard checks every line of a multi-line command on Windows. `jq` and Python end lines with `\r\n` there, so before, a blocked command got through when another line followed it.
+- **On every system:** where the guard reads commands with Python, because `jq` is not installed, a `json.py` in the project folder no longer runs in its place. That file could switch the guard off.
+- The guard blocks a command it cannot read. Before, Python on Windows failed on some characters, such as an escaped emoji, and the command was let through.
+- Files that Git for Windows checked out with `\r\n` line endings no longer show as `differs` in the init plan.
+- Init no longer picks up Windows line endings from `jq` or Python, and the repository checks out with `\n` line endings on every system.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed

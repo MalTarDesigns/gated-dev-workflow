@@ -3,7 +3,7 @@ name: retro
 description: Looks back over past maltar runs or one named session and proposes changes to the project's setup, such as hooks, checks, reviewer rules, CLAUDE.md, rules files and navigation pointers, so the next runs go better. Proposes only, and writes nothing without approval. Use when the user runs "/maltar:retro", or asks for a retrospective or what to improve after a run.
 disable-model-invocation: true
 argument-hint: "[session, PR, spec folder, or period]"
-allowed-tools: Read, Glob, Grep, Bash(git log *), Bash(git show *), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.py *), AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash(git log *), Bash(git show *), Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.sh" *), AskUserQuestion
 ---
 
 # Retro
