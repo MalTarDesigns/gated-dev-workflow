@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The safety guard understands Windows paths. Before, `cd C:/repo && git commit` and `git -C C:/repo commit` got through on `main`, and so did `rm -rf` on a home folder written as `C:/Users/<name>` or on the root of a drive.
 - The safety guard checks every line of a multi-line command on Windows. `jq` and Python end lines with `\r\n` there, so before, a blocked command got through when another line followed it.
 - **On every system:** where the guard reads commands with Python, because `jq` is not installed, a `json.py` in the project folder no longer runs in its place. That file could switch the guard off.
+- The guard knows `git.exe`, `rm.exe` and names in capitals, such as `GIT`, on Windows. Before, each of them got past every rule.
+- **On every system:** a `git commit` on `main` no longer gets through on the line after a comment that ends in a backslash, or after an escaped backslash (`\\`).
+- **On every system:** the guard follows a branch switch when the same folder is written with and without a slash at the end.
+- The guard checks long commands faster on Windows: about 1 second for 500 lines, down from about 21.
 - The guard blocks a command it cannot read. Before, Python on Windows failed on some characters, such as an escaped emoji, and the command was let through.
 - Files that Git for Windows checked out with `\r\n` line endings no longer show as `differs` in the init plan.
 - Init no longer picks up Windows line endings from `jq` or Python, and the repository checks out with `\n` line endings on every system.

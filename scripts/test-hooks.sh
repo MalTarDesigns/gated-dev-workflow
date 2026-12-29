@@ -34,12 +34,25 @@ check "a force-push to main is blocked" block "$(guard "git push --force origin 
 check "rm -rf on the home folder is blocked" block "$(guard "rm -rf $HOME" "$t/none")"
 check "rm -rf on a project folder is allowed" allow "$(guard "rm -rf $t/none/build" "$t/none")"
 
+check "a switch is followed with a slash after the folder" allow "$(guard "git switch -c feat/y && git -C $t/main/ commit -m x" "$t/main")"
+check "a switch to main is followed the same way" block "$(guard "git -C $t/feat switch main && cd $t/feat/ && git commit -m x" "$t/none")"
+
 # Every line of a multi-line command is checked, whichever JSON parser reads it.
 nl=$'\n'
 lines() { # name: the same three cases for one parser
   check "$1: rm in the middle of several lines is blocked" block "$(guard "ls${nl}rm -rf /${nl}ls" "$t/none")"
   check "$1: a commit after a cd line is blocked" block "$(guard "cd $t/main${nl}git commit -m x${nl}ls" "$t/none")"
   check "$1: a normal multi-line command is allowed" allow "$(guard "ls${nl}pwd${nl}ls" "$t/main")"
+  # A backslash ends a comment or is itself escaped here, so bash runs the next line on its own.
+  check "$1: a commit after a comment ending in a backslash is blocked" block "$(guard "# note \\${nl}git commit -m x" "$t/main")"
+  check "$1: a commit after an escaped backslash is blocked" block "$(guard "echo \\\\${nl}git commit -m x" "$t/main")"
+  check "$1: a commit split by a real continuation is blocked" block "$(guard "git \\${nl}commit -m x" "$t/main")"
+  check "$1: so is one with a # in quotes before the split" block "$(guard "echo '# a' && git \\${nl}commit -m x" "$t/main")"
+  # A nested shell turns the escaped backslash into a plain one, and then joins the lines.
+  check "$1: a force-push split inside bash -c is blocked" block "$(guard "bash -c \"git push -f \\\\${nl}origin main\"" "$t/feat")"
+  check "$1: so is one in a heredoc" block "$(guard "bash <<EOF${nl}git push -f \\\\${nl}origin main${nl}EOF" "$t/feat")"
+  check "$1: so is a commit on main" block "$(guard "bash -c \"git \\\\${nl}commit -m x\"" "$t/main")"
+  check "$1: a switch split by a continuation still counts" allow "$(guard "git switch \\${nl}-c feat/y && git commit -m x" "$t/main")"
 }
 lines "default parser"
 raw() { # command as JSON text, cwd: for escapes that json() would double
@@ -52,6 +65,11 @@ escapes() { # name
   check "$1: a commit message with an escaped emoji is still checked" block "$(raw 'git commit -m \u2705' "$t/main")"
   check "$1: so is one with half of a character pair" block "$(raw 'git commit -m \ud800' "$t/main")"
 }
+
+long=$(printf '"k":"v",%.0s' $(seq 25000))
+start=$SECONDS; got=$(guard "echo '$long'" "$t/feat"); took=$((SECONDS - start))
+check "one long line with many quotes is allowed" allow "$got"
+check "and checked in under 8 seconds" yes "$([ $took -lt 8 ] && echo yes || echo "${took}s")"
 
 # The other parsers. A failing stub hides each one the guard would pick first.
 stub() { mkdir -p "$t/$1"; printf '#!/usr/bin/env bash\n%s\n' "$3" >"$t/$1/$2"; chmod +x "$t/$1/$2"; }
@@ -114,7 +132,17 @@ case "$(uname -s)" in
     start=$SECONDS; got=$(guard "rm -f$many" "$feat"); took=$((SECONDS - start))
     check "Windows: a long list of files is allowed" allow "$got"
     check "Windows: and checked in under 10 seconds" yes "$([ $took -lt 10 ] && echo yes || echo "${took}s")"
-    check "Windows: rm -rf on a C:/ project folder is allowed" allow "$(guard "rm -rf $feat/build" "$feat")" ;;
+    for c in "git.exe commit -m x" "GIT commit -m x" "sudo.exe git.exe commit -m x" "BASH.exe -c 'git commit -m x'" \
+      "git.exe push -f origin main" "rm.exe -rf C:/" "RM -rf /" "/usr/bin/rm.exe -rf /"; do
+      check "Windows: $c is blocked" block "$(guard "$c" "$main")"
+    done
+    check "Windows: git.exe commit on a feature branch is allowed" allow "$(guard "git.exe commit -m x" "$feat")"
+    check "Windows: rm -rf on a C:/ project folder is allowed" allow "$(guard "rm -rf $feat/build" "$feat")"
+    ;;
+  *)
+    for d in /c C:/ '$USERPROFILE'; do
+      check "not Windows: rm -rf on $d is not a drive or home folder" allow "$(guard "rm -rf $d" "$t/feat")"
+    done ;;
 esac
 
 # Stop hook: off by default, silent when the tests pass, sends Claude back when they fail.

@@ -50,21 +50,44 @@ fi
 
 hook_cwd=$(printf '%s' "$input" | hook_json_get cwd 2>/dev/null || true)
 
-# Why: a backslash-newline continuation splits one command across lines, and
-# each line would then be checked without the other half.
-nl=$'\n'
-cmd=${cmd//"\\$nl"/ }
+# Join the lines of $cmd that end in a backslash, and set $joined. With "strict",
+# join only where bash itself does: not after an escaped backslash (an even number
+# of them), and not on a line that may end in a comment.
+join_lines() {
+  local line bs nl=$'\n' comment='(^|[[:space:];&|()])#'
+  joined=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    bs="${line##*[!\\]}"
+    if [[ -z "$bs" ]] || { [[ "$1" == strict ]] && { (( ${#bs} % 2 == 0 )) || [[ "$line" =~ $comment ]]; }; }; then
+      joined+="$line$nl"
+    else
+      joined+="${line%"$bs"} "
+    fi
+  done <<< "$cmd"
+}
 
-# Directory later segments run in. A "cd" segment moves it, and run_dir_bad is
-# set when the cd target cannot be worked out ("cd -", a variable, and so on).
-run_dir="$hook_cwd"
-run_dir_bad=""
+# Why: a continuation splits one command across lines, and each line would then
+# be checked without the other half. Joining too much hides the line after a
+# comment. Joining too little misses a nested shell, such as bash -c "...", which
+# reads an escaped backslash as a plain one. So when the two differ, check both.
+join_lines strict
+strict="$joined"
+join_lines loose
+cmd="$joined"
 
-# Branch an earlier "git switch" or "git checkout" segment moved to, and the
-# directory it ran in. sw_bad is set when that branch cannot be worked out.
-sw_dir=""
-sw_branch=""
-sw_bad=""
+# run_dir: directory later segments run in. A "cd" segment moves it, and
+# run_dir_bad is set when the cd target cannot be worked out ("cd -", a variable,
+# and so on).
+# sw_branch, sw_dir: branch an earlier "git switch" or "git checkout" segment
+# moved to, and the directory it ran in. sw_bad is set when that branch cannot be
+# worked out.
+reset_state() {
+  run_dir="$hook_cwd"
+  run_dir_bad=""
+  sw_dir=""
+  sw_branch=""
+  sw_bad=""
+}
 
 # Guarded branches: main, master, and the configured base branch.
 guarded=(main master)
@@ -104,14 +127,26 @@ win_path() {
   wp="$p"
 }
 
-# True when two typed paths name the same folder, compared as text.
+# True when two typed paths name the same folder, compared as text. A slash at
+# the end makes no difference.
 same_dir() {
-  [[ "$1" == "$2" ]] && return 0
+  [[ "${1%/}" == "${2%/}" ]] && return 0
   [[ -n "$on_windows" ]] || return 1
   local first
-  win_path "$1"; first="$wp"
+  win_path "$1"; first="${wp%/}"
   win_path "$2"
-  [[ "$first" == "$wp" ]]
+  [[ "$first" == "${wp%/}" ]]
+}
+
+# Sets $word to a program name as the rules below spell it. Windows ignores case
+# in file names and runs git.exe as git. Starts no process, like win_path.
+command_word() {
+  word="$1"
+  [[ -n "$on_windows" ]] || return 0
+  local b='\'
+  word="${word//"$b"//}"
+  word="${word,,}"
+  word="${word%.exe}"
 }
 
 # Expand a leading ~ or $HOME in a typed path.
@@ -350,57 +385,65 @@ check_git() {
 # so "main" and 'main' match, and every word is scanned, so prefixes such as
 # sudo, env or command do not hide the call. A command quoted inside echo is
 # therefore blocked too, which errs on the safe side.
-while IFS= read -r seg; do
-  seg=$(printf '%s' "$seg" | tr -d "\"'")
-  toks=()
-  read -r -a toks <<< "$seg" || true
-  (( ${#toks[@]} > 0 )) || continue
-  case "${toks[0]}" in cd|pushd) track_cd 1 ;; esac
-  # Index of the segment's command word, past VAR=x assignments, shell
-  # keywords, and prefix commands with their options. A prefix option that
-  # takes a separate argument skips that argument too.
-  ci=0
-  pre=""
-  while (( ci < ${#toks[@]} )); do
-    t="${toks[$ci]}"
-    if [[ -n "$pre" && "$t" == -* ]]; then
-      case "$pre:$t" in
-        sudo:-u|sudo:-g|sudo:-h|sudo:-p|sudo:-C|sudo:-D|sudo:-r|sudo:-t|sudo:-U|\
-        env:-u|env:-C|env:-S|nice:-n|timeout:-s|timeout:-k|\
-        xargs:-I|xargs:-n|xargs:-L|xargs:-P|xargs:-d|xargs:-a|xargs:-E|xargs:-s) ci=$((ci + 2)) ;;
-        *) ci=$((ci + 1)) ;;
+check_segments() {
+  local seg t ci pre anywhere j word
+  reset_state
+  while IFS= read -r seg; do
+    toks=()
+    read -r -a toks <<< "$seg" || true
+    (( ${#toks[@]} > 0 )) || continue
+    case "${toks[0]}" in cd|pushd) track_cd 1 ;; esac
+    # Index of the segment's command word, past VAR=x assignments, shell
+    # keywords, and prefix commands with their options. A prefix option that
+    # takes a separate argument skips that argument too.
+    ci=0
+    pre=""
+    while (( ci < ${#toks[@]} )); do
+      t="${toks[$ci]}"
+      if [[ -n "$pre" && "$t" == -* ]]; then
+        case "$pre:$t" in
+          sudo:-u|sudo:-g|sudo:-h|sudo:-p|sudo:-C|sudo:-D|sudo:-r|sudo:-t|sudo:-U|\
+          env:-u|env:-C|env:-S|nice:-n|timeout:-s|timeout:-k|\
+          xargs:-I|xargs:-n|xargs:-L|xargs:-P|xargs:-d|xargs:-a|xargs:-E|xargs:-s) ci=$((ci + 2)) ;;
+          *) ci=$((ci + 1)) ;;
+        esac
+        continue
+      fi
+      command_word "$t"
+      case "$word" in
+        [0-9]*) [[ "$pre" == "timeout" ]] || break; ci=$((ci + 1)) ;;
+        sudo|env|command|time|exec|nohup|nice|xargs|timeout) pre="$word"; ci=$((ci + 1)) ;;
+        if|then|elif|else|do|while|until|'!'|'{') pre=""; ci=$((ci + 1)) ;;
+        -*) break ;;
+        [A-Za-z_]*=*) ci=$((ci + 1)) ;;
+        *) break ;;
       esac
-      continue
-    fi
-    case "$t" in
-      [0-9]*) [[ "$pre" == "timeout" ]] || break; ci=$((ci + 1)) ;;
-      sudo|env|command|time|exec|nohup|nice|xargs|timeout) pre="$t"; ci=$((ci + 1)) ;;
-      if|then|elif|else|do|while|until|'!'|'{') pre=""; ci=$((ci + 1)) ;;
-      -*) break ;;
-      [A-Za-z_]*=*) ci=$((ci + 1)) ;;
-      *) break ;;
+    done
+    # Why: "bash -c" and eval run a quoted command the word scan cannot place,
+    # so every git in such a segment gets the commit check (but no switch
+    # tracking, which only ever loosens it).
+    anywhere=""
+    command_word "${toks[$ci]:-}"
+    case "$word" in
+      eval|bash|sh|zsh|*/bash|*/sh|*/zsh) anywhere=1 ;;
     esac
-  done
-  # Why: "bash -c" and eval run a quoted command the word scan cannot place,
-  # so every git in such a segment gets the commit check (but no switch
-  # tracking, which only ever loosens it).
-  anywhere=""
-  case "${toks[$ci]:-}" in
-    eval|bash|sh|zsh|*/bash|*/sh|*/zsh) anywhere=1 ;;
-  esac
-  # rm and push are still matched in any position, which errs on the safe side.
-  j=0
-  while (( j < ${#toks[@]} )); do
-    case "${toks[$j]}" in
-      rm|*/rm) check_rm $((j + 1)) ;;
-      git|*/git)
-        if (( j == ci )); then check_git $((j + 1)) 1
-        elif [[ -n "$anywhere" ]]; then check_git $((j + 1)) commit
-        else check_git $((j + 1)); fi ;;
-    esac
-    j=$((j + 1))
-  done
-done < <(printf '%s\n' "$cmd" | tr ';&|()`' '\n\n\n\n\n\n')
+    # rm and push are still matched in any position, which errs on the safe side.
+    j=0
+    while (( j < ${#toks[@]} )); do
+      command_word "${toks[$j]}"
+      case "$word" in
+        rm|*/rm) check_rm $((j + 1)) ;;
+        git|*/git)
+          if (( j == ci )); then check_git $((j + 1)) 1
+          elif [[ -n "$anywhere" ]]; then check_git $((j + 1)) commit
+          else check_git $((j + 1)); fi ;;
+      esac
+      j=$((j + 1))
+    done
+  done < <(printf '%s\n' "$1" | tr -d "\"'" | tr ';&|()`' '\n\n\n\n\n\n')
+}
+check_segments "$cmd"
+if [[ "$strict" != "$cmd" ]]; then check_segments "$strict"; fi
 
 # chmod -R 777 anywhere
 if echo "$cmd" | grep -qE 'chmod[[:space:]]+(-[a-zA-Z]*R[a-zA-Z]*[[:space:]]+)+777'; then
