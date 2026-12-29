@@ -1,3 +1,6 @@
 tmp/
 **/evals/results/
 /specs/
+# Written by Claude Code when it loads the mod from a folder
+/plugins/maltar/tsconfig.json
+/plugins/maltar/.claude-plugin/types/

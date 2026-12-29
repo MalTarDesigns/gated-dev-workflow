@@ -14,6 +14,7 @@ The plugin runs with your user's permissions. These are the parts worth reviewin
 |---|---|
 | `hooks/pretool-guard.sh` | Reads each Bash command before it runs and blocks a short list of dangerous ones, described in the README. It is a pattern check, not a sandbox |
 | `hooks/stop-tests.sh` | Only when `tests_on_stop` is on: runs the project's test suite when Claude finishes a turn |
+| `hooks/register.ts` | Only when `next_steps` is on: after each reply, sends the last 2,000 characters of your request and the last 6,000 of the reply to Anthropic's Haiku model through your own account, and draws the band above the prompt. Pressing 1, 2 or 3 submits that action as your prompt |
 | `skills/init/scripts/init.sh` | Writes the files listed in the README into your project, only after you approve each one |
 | `skills/pr-proof/scripts/post-proof.sh` | Edits the open pull request's description through `gh`, and refuses obvious secret patterns |
 | `skills/report/scripts/report.py` | Reads the local run records. It writes nothing |

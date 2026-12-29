@@ -48,6 +48,9 @@ jobs:
       - name: Validate marketplace
         run: claude plugin validate .
 
+      - name: Mod tests
+        run: claude plugin test plugins/maltar
+
       - name: Syntax check shell scripts
         run: git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
 

@@ -54,6 +54,7 @@ Claude Code asks for these when you install the plugin.
 | `main_stack` | string (`auto`, `react`, `angular`, `vue`, `node`, `python`) | `auto` | Fallback when the repo does not reveal its stack. |
 | `run_records` | boolean | `true` | Append one local line per finished run to the plugin data folder. |
 | `tests_on_stop` | boolean | `false` | When on, runs the project's full test suite each time Claude finishes a turn, and sends Claude back to fix any failure. Off by default because a slow suite slows every turn. |
+| `next_steps` | boolean | `false` | Shows a band above the prompt after each reply: where things stand, and up to three next actions you run by pressing 1, 2 or 3. Off by default because it sends text to a model and costs one small model call per reply. See [Next-steps band](#next-steps-band). |
 
 ## Set up a project
 
@@ -88,13 +89,25 @@ The guard is a backstop, not a sandbox. It reads the command text, so some forms
 
 For real isolation, turn on Claude Code's own sandbox: run `/sandbox`, or set `sandbox.enabled` to `true` in your settings. By default it lets shell commands write only inside the working directory and a temp folder, leaves most reads open, and sends their network traffic through a proxy that allows only the domains you list. It covers shell commands only, not Claude's file tools, MCP servers or hooks, and it runs on macOS, Linux and WSL2. See [Sandboxing](https://code.claude.com/docs/en/sandboxing).
 
+## Next-steps band
+
+An optional band above the prompt, off by default. After each reply, the Status row says where things stand and the Next row lists up to three actions. Press 1, 2 or 3 into an empty prompt to run one, or click it where the app shows buttons without keys, such as VS Code. It sends "Go ahead:" and the action as your prompt.
+
+- **What it sends:** after each reply, the last 2,000 characters of your request and the last 6,000 characters of the reply go to Anthropic's Haiku model, through your own Claude Code account.
+- **What it costs:** one small model call per reply, counted against your plan or API bill. Scripted runs (`claude -p`) make the call too, though they show no band, so leave the setting off where you run those.
+- **When it is off:** it makes no model call, reads nothing and draws nothing.
+- **Gates:** it is built not to offer approval of a triage, spec, plan, backlog, diff, action or close-out. The model is told to leave those out, and any option that mentions approving, or says to accept, confirm or keep a plan, diff or other gate item, is dropped. Read an option before you press its number, since the model could still word one badly.
+- **Needs:** Claude Code v2.1.287 or later in the terminal. See [mods](https://code.claude.com/docs/en/plugins/mods/overview.md) for the desktop app and VS Code. It has been tested on Linux only.
+
+To turn it on, run `/plugin configure maltar@maltar-designs` and set `next_steps` to `true`. To turn it off, set it back to `false`.
+
 ## Run report
 
 `/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs `python3`. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
 
 ## Privacy
 
-Run records are a local log in the plugin's data folder. They never leave your machine. Set `run_records` to `false` to turn the log off. The ticket and pull request steps write to GitHub through `gh`. The plugin has no telemetry of its own. Claude Code itself works as usual with your account.
+Run records are a local log in the plugin's data folder. They never leave your machine. Set `run_records` to `false` to turn the log off. The ticket and pull request steps write to GitHub through `gh`. The plugin has no telemetry of its own. The [next-steps band](#next-steps-band) is off by default. When you turn it on, it sends the end of your request and of each reply to Anthropic's Haiku model through your account. Claude Code itself works as usual with your account.
 
 MalTar is an independent project by MalTar Designs. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.
 

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Next-steps band: a Status row and up to three next actions above the prompt after each reply, run by pressing 1, 2 or 3. It is off by default. The new `next_steps` setting turns it on.
+  - It sends the last 2,000 characters of your request and the last 6,000 of the reply to Haiku through your own account, which costs one small model call per reply.
+  - It is built not to offer approval of a gate, such as a plan or a diff.
+  - It needs Claude Code v2.1.287 or later. The rest of the plugin still works from v2.1.271.
+- CI runs the band's tests with `claude plugin test`.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed
