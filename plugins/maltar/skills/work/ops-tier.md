@@ -45,6 +45,8 @@ The shape to hold on to: **everything before the gate is free, everything after 
 
    Where the work spans several systems, gate each outward-facing action separately unless they were approved together as a set. Sending an email and updating a ticket are two actions, and approval of the first is not approval of the second.
 
+   Claude Code may show its own prompt as the call runs. If it is declined or refused, stop and report that the action was not taken. Never try another route, such as a script or a different tool, to get the same write through.
+
 5. **Verify from the system, never from the tool's response.** A success response proves an API call was accepted, not that the intended state exists. Read the state back from the thing itself and quote what came back.
 
    | Action | What proves it |
