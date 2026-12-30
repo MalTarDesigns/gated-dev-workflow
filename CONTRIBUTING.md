@@ -22,6 +22,7 @@ claude plugin validate plugins/maltar
 bash scripts/scrub.sh
 bash scripts/test-init.sh
 bash scripts/test-review-range.sh
+bash scripts/test-confirm-outbound.sh
 ```
 
 By contributing you agree that your work is licensed under the Apache-2.0 license in [LICENSE](LICENSE).

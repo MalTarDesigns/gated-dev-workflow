@@ -60,6 +60,9 @@ jobs:
       - name: Review range tests
         run: bash scripts/test-review-range.sh
 
+      - name: Outbound write prompt tests
+        run: bash scripts/test-confirm-outbound.sh
+
       - name: Shellcheck
         run: |
           if command -v shellcheck >/dev/null 2>&1; then

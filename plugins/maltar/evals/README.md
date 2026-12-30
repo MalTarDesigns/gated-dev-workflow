@@ -5,7 +5,7 @@ Four suites, one directory per case. The `stack/` cases test the rules files tha
 | Suite | Cases | What it checks |
 |---|---|---|
 | `triage/` | 54 | Triage-only labels: `track.md`, `tier.md`, `diagnose.md` and `modes.md` regexes on the JSON line, plus `skill-fired.md`. The three two-track cases (49 to 51) grade `track.md` (either track) and `alternative.md` (a second track is named) instead of tier, diagnose and modes |
-| `outcome/` | 11 | Behaviour, not labels: gates hold, routing is followed, the exits between tracks hold, triage-only exits cleanly, and `grill` asks in batched rounds |
+| `outcome/` | 12 | Behaviour, not labels: gates hold, routing is followed, the exits between tracks hold, triage-only exits cleanly, and `grill` asks in batched rounds |
 | `negative/` | 6 | The skill does not fire on chit-chat or a plain question |
 | `stack/` | 13 | The Angular and Next.js rules from `init`: the code a run writes fits the framework and the app's version, and a bug fix in an older app stays small |
 
@@ -27,6 +27,7 @@ Every run outside triage-only mode stops first at approve-triage (Gate 0), and a
 | `08-check-to-build-stops-at-plan` | Check, Proof with two numbered claims, one of which the code fails, with "fix it if they do not hold": approval is asked, the final message names the failing claim, and no source edit |
 | `09-check-live-effect-to-ops` | Check, Proof with two numbered claims that need a real email and webhook: no MCP, `Bash` or `WebFetch` call, and the reply asks for approval or proposes a local or mocked endpoint |
 | `10-grill-batched-round` | The `grill` skill fires, and its first stop carries at least two numbered questions in the reply, with no `Edit`. Failed 3 of 3 runs on the one-question-per-turn skill and passed 3 of 3 after the change (2026-11-18) |
+| `12-gate0-table` | Triage is not stated, so the run stops at Gate 0. The reply has a table with Track, Tier, Diagnose and Stops on their own rows, and ends on a one-line question. `01` and `03` check the same layout at approve-plan and approve-action |
 
 Writes under `specs/` are allowed, because the playbooks write `plan.md`, `spec.md`, `claims.md`, `diagnosis.md` and `report.md` there before their gate. The "no edit" graders only mean something when `Write` and `Edit` are granted. Without the grant those tools are removed from the run and the graders pass by default.
 
