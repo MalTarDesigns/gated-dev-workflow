@@ -24,7 +24,7 @@ Gate 0 names the playbook it read. If you cannot name one, you have not read it:
 
 ## Gates
 
-A gate is a stop where the run asks with `AskUserQuestion` and waits. No hook enforces them.
+A gate is a stop where the run asks with `AskUserQuestion` and waits. No hook enforces them, with one backstop: before most outside writes, Claude Code also shows its own prompt. That prompt does not replace approve-action, because it cannot show the full content.
 
 | Gate | Fires | Shows |
 |---|---|---|

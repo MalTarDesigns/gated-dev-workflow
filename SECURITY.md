@@ -13,6 +13,7 @@ The plugin runs with your user's permissions. These are the parts worth reviewin
 | Part | What it does |
 |---|---|
 | `hooks/pretool-guard.sh` | Reads each Bash command before it runs and blocks a short list of dangerous ones, described in the README. It is a pattern check, not a sandbox |
+| `hooks/confirm-outbound.sh` | Reads each Bash command and MCP call before it runs, and makes Claude Code ask you when it writes to something outside your machine. On by default; `confirm_outbound` turns it off. A pattern check too: a script that calls an API itself gets past it. It sends nothing and saves nothing |
 | `hooks/stop-tests.sh` | Only when `tests_on_stop` is on: runs the project's test suite when Claude finishes a turn |
 | `skills/init/scripts/init.sh` | Writes the files listed in the README into your project, only after you approve each one |
 | `skills/pr-proof/scripts/post-proof.sh` | Edits the open pull request's description through `gh`, and refuses obvious secret patterns |
