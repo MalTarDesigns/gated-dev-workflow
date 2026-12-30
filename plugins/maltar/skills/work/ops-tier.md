@@ -26,14 +26,14 @@ The shape to hold on to: **everything before the gate is free, everything after 
 
    **Find the real cause before proposing the fix.** Why: a reported symptom often differs from the underlying state, and acting on the report can destroy something that was still valid, such as replacing a record that was still valid and only needed to be sent again. Read the record itself, then choose the action that fixes the cause.
 
-3. **Gate before acting (approve-action).** Present, in the reply, laid out per "How a gate looks" in [SKILL.md](SKILL.md):
+3. **Gate before acting (approve-action).** Present, laid out per "How a gate looks" in [SKILL.md](SKILL.md):
 
    - the exact action, in plain words ("send this reply", "void record X and issue a replacement", "refund $240 to this customer")
    - the exact target: recipient address, account id, record id, channel. Full identifiers, not descriptions, because a wrong target is the expensive failure and it is invisible in a summary
    - the exact content or amount. For a message, that means the draft body itself, not a characterization of it
    - whether it can be undone, said plainly. "This cannot be recalled once sent" is a fact the user needs before answering, not a caveat to add afterwards
 
-   Then ask with `AskUserQuestion` and wait. This gate does not scale down for a small action: a one-line chat message is gated exactly as a $4,000 refund is, because the cost of the gate is one exchange and the cost of skipping it is unbounded.
+   Then ask and wait. The content must be inside the box or in a reply that ends the turn, never in text before the box, where the user would not see it. This gate does not scale down for a small action: a one-line chat message is gated exactly as a $4,000 refund is, because the cost of the gate is one exchange and the cost of skipping it is unbounded.
 
    **Where another skill or project rule is stricter, it wins.** If email is drafts-only, the option presented is draft or send, and draft is the default. Never present an option set whose safe choice is missing.
 

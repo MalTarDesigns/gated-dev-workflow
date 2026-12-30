@@ -115,7 +115,7 @@ Design is a plan for how to change the system, kept in `specs/`. Use it only whe
 
 ## approve-triage (Gate 0)
 
-Outside triage-only mode, every run stops here once and asks with `AskUserQuestion`. Show the four fields, a reason for each, and the routing file loaded, in the table from "How a gate looks" in [SKILL.md](SKILL.md). When `alternative` is set, show both tracks with reasons, the likelier one first and marked `(Recommended)`.
+Outside triage-only mode, every run stops here once and asks. Show the four fields, a reason for each, and the routing file loaded, laid out per "How a gate looks" in [SKILL.md](SKILL.md). When `alternative` is set, show both tracks with reasons, the likelier one first and marked `(Recommended)`.
 
 - **Options.** Offer the triage as the first option, then the nearest other triages to pick from (for example the next tier up, or the alternative track). The "Other" option lets the user type their own.
 - **A triage the user already stated counts as confirmed.** When the request names the track and, for Build, the tier ("Build, Standard: add X"), do not ask again. Say in one line that you are using the stated triage. A stated Check run with the Proof mode skips Gate 0 only when the request also lists the claims to test as a numbered list. Those stated claims count as approved. Otherwise it stops at Gate 0 to show its claims (see "Proof scope"), because the claims were never stated.

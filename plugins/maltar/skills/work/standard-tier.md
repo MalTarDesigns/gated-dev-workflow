@@ -22,7 +22,7 @@ For a feature or bugfix across a few files where the approach is mostly known. O
 
    Run `git diff --stat`.
 
-   Write `plan.md` before presenting it. Then show the approve-plan table from "How a gate looks" in [SKILL.md](SKILL.md) and ask for approval with `AskUserQuestion`. When the diagnose step ran, also give the root cause in one line and any re-tier it proposes, per [diagnose-step.md](diagnose-step.md). When the run started from a Check report, also give the proposed tier, so this gate confirms it. Wait for the answer. Summarize and link rather than pasting the plan back, the file is the artifact being approved.
+   Write `plan.md` before presenting it. Then show the approve-plan facts per "How a gate looks" in [SKILL.md](SKILL.md) and ask for approval. When the diagnose step ran, also give the root cause in one line and any re-tier it proposes, per [diagnose-step.md](diagnose-step.md). When the run started from a Check report, also give the proposed tier, so this gate confirms it. Wait for the answer. Summarize and link rather than pasting the plan back, the file is the artifact being approved.
 
    If the answer asks for changes, that is a revision request and not approval: update `plan.md`, re-present it with the delta called out, and wait again.
 

@@ -24,7 +24,7 @@ Gate 0 names the playbook it read. If you cannot name one, you have not read it:
 
 ## Gates
 
-A gate is a stop where the run asks with `AskUserQuestion` and waits. No hook enforces them.
+A gate is a stop where the run asks the user and waits. No hook enforces them.
 
 | Gate | Fires | Shows |
 |---|---|---|
@@ -47,11 +47,18 @@ Also held on every run: tests, lint and build are green before `maltar:git-ship`
 
 ### How a gate looks
 
-Gates share one layout, in two parts. Why: a gate written as a paragraph gets approved without being read.
+Gates share one layout: a title, one fact per line, then a one-line question. Why: a gate written as a paragraph gets approved without being read.
 
-**1. The reply** carries the facts: a bold title naming the gate and the task, then a two-column table with one fact per row. Keep a cell to one line. Leave out a row that does not apply, and add one only for a fact the user needs to decide.
+**Nothing the user has to read goes in text before `AskUserQuestion`.** Claude Code shows text written just before a tool call as a one-line paraphrase, so a table or an email put there never reaches the user, and they approve something they did not see. Pick the form by length:
 
-| Gate | Title | Rows, in order |
+| What has to be read | Form |
+|---|---|
+| Fits in about 20 short lines | **Box.** Everything goes in the `question` of `AskUserQuestion`: the title, one `Name: value` line per fact, any content being approved, a blank line, then the one-line question. Real line breaks and no markdown: the box shows plain text. `header` names the gate in 12 characters or fewer, and each option has a one-line `description` of what happens when it is picked |
+| Longer: a diff, a long message, or claims that need more room | **Reply.** Do not call the tool. End the turn with the bold title, a two-column table with one fact per row, the full content, then the one-line question and its options as a short numbered list. The last message of a turn is shown in full |
+
+Use the reply form whenever `AskUserQuestion` is unavailable. Leave out a fact that does not apply, and add one only when the user needs it to decide.
+
+| Gate | Title | Facts, in order |
 |---|---|---|
 | Gate 0 | Triage: `<task>` | Track, Tier, Diagnose, Modes, Ticket, Routing, Playbook, Stops |
 | approve-diff | Diff: `<task>` | Track, Tier, Diagnose, Routing, Plan, Checks |
@@ -61,23 +68,23 @@ Gates share one layout, in two parts. Why: a gate written as a paragraph gets ap
 
 approve-close keeps the shorter shape in close-out.md, and the two Project gates show what project-tier.md lists.
 
-A field with a reason holds both: `Standard: 3 files, approach known`. **Read it** is the path to the file. Anything longer than a line goes under the table on its own: the diff, the numbered claims, and at approve-action the exact content being sent, in full.
+A field with a reason holds both: `Standard: 3 files, approach known`. **Read it** is the path to the file. At approve-action the exact content being sent is always shown in full, in whichever form fits it.
 
 <example>
-**Triage: refresh expired auth tokens**
+The `question` of a Gate 0 box:
 
-| | |
-|---|---|
-| Track | Build: changes code |
-| Tier | Standard: 3 files, auth and API |
-| Diagnose | No: the cause is stated, an expired token |
-| Ticket | None: create one, or skip |
-| Routing | `routing.default.md` |
-| Playbook | `standard-tier.md` |
-| Stops | Gate 0, approve-plan, review, approve-close |
+Triage: refresh expired auth tokens
+
+Track: Build, changes code
+Tier: Standard, 3 files, auth and API
+Diagnose: No, the cause is stated, an expired token
+Ticket: None, create one or skip
+Routing: routing.default.md
+Playbook: standard-tier.md
+Stops: Gate 0, approve-plan, review, approve-close
+
+Approve this triage for the token refresh task?
 </example>
-
-**2. The question** goes in `AskUserQuestion`, and never repeats the table. The dialog can cover the reply and shows no markdown, so it has to make sense alone: a `question` of one line that names the task and what is being approved, a `header` naming the gate in 12 characters or fewer, and for each option a one-line `description` of what happens when it is picked. Where the tool is unavailable, end the reply with that one-line question and its options as a short list.
 
 ## Resolved settings
 

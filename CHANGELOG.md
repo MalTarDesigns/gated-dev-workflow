@@ -8,7 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Every gate has one layout: a title, a two-column table with one fact per row, then a one-line question. The playbooks said what a gate shows but not how, so it came out as one block of text, often inside the question box.
+- Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
+
+### Fixed
+
+- Gates put what you approve where you can see it. Claude Code shortens text written just before a question box to a one-line paraphrase, so the triage, plan, diff or message to be sent could be missing from the screen when you were asked to approve it.
 
 ### Added
 
