@@ -22,7 +22,7 @@ Prices, quotes, billing and notes about a client never go in these files, the sa
 
 3. **Write `backlog.md`.** Break the project into stories that follow the story rules below, each with acceptance criteria, a tier, dependencies and subtasks. When the request names its own phases, use them as the grouping, but still split any phase too big for one run.
 
-4. **Gate, approve-backlog.** Ask with `AskUserQuestion`. Show a compact table (ID, title, tier, depends on, number of subtasks), the paths to both files, and any story blocked on **Needs from people**. Offer:
+4. **Gate, approve-backlog.** Show it per "How a gate looks" in [SKILL.md](SKILL.md): never in text before `AskUserQuestion`. Show a compact table (ID, title, tier, depends on, number of subtasks), the paths to both files, and any story blocked on **Needs from people**. Offer:
    - Approve the backlog (Recommended)
    - Revise, with what to change
 

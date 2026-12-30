@@ -14,13 +14,13 @@ At triage, state the triage in one line and do not ask. The question comes once 
 
 4. **Review only when the diff changes logic.** If the diff changes behavior (a condition, a value code depends on, a call, a guard), send it to `maltar:code-reviewer`, scoped to the change, before asking the user. Text, copy, comments, docs, and plain config values do not need a reviewer. Fix any correctness finding and re-check.
 
-5. **Gate, approve-diff (carries Gate 0).** This is the run's one question. In the reply, show:
+5. **Gate, approve-diff (carries Gate 0).** This is the run's one question. Lay it out per "How a gate looks" in [SKILL.md](SKILL.md). A diff rarely fits the box, so this gate normally uses the reply form. Show:
 
    - the triage fields from [triage.md](triage.md) with a reason each (track Build, tier Fix, diagnose no) and the routing file loaded
    - a one-line plan: what the edit does and why
    - the diff (`git diff`) and the step 3 check result
 
-   Then ask one `AskUserQuestion`: keep it (recommended when the checks pass), revise it, discard it, or the triage is wrong. If the ticket adapter needs a choice (create an issue, or pick a candidate), include it in this same question.
+   Then ask one question: keep it (recommended when the checks pass), revise it, discard it, or the triage is wrong. If the ticket adapter needs a choice (create an issue, or pick a candidate), include it in this same question.
 
    - **Discard** means reverting the edit first (`git restore` on the touched files, since nothing is committed yet), then switching back to the base and deleting the branch.
    - **Revise** means editing again and asking once more.

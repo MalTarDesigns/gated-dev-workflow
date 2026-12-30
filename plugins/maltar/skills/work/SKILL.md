@@ -24,7 +24,7 @@ Gate 0 names the playbook it read. If you cannot name one, you have not read it:
 
 ## Gates
 
-A gate is a stop where the run asks with `AskUserQuestion` and waits. No hook enforces them, with one backstop: before most outside writes, Claude Code also shows its own prompt. That prompt does not replace approve-action, because it cannot show the full content.
+A gate is a stop where the run asks the user and waits. No hook enforces them, with one backstop: before most outside writes, Claude Code also shows its own prompt. That prompt does not replace approve-action, because it cannot show the full content.
 
 | Gate | Fires | Shows |
 |---|---|---|
@@ -44,6 +44,47 @@ Also held on every run: tests, lint and build are green before `maltar:git-ship`
 - **Gate 0 and approve-plan are separate stops.** Never ask them in one question, and never put a ticket, tier or other choice into an approval question.
 - **Approval is an answer that picks an approve option.** Any other answer, including free text about something else in the question, leaves the gate open: ask again before editing any file. Why: a run asked Gate 0, approve-plan and the ticket choice together, read a ticket-only answer as approval, and built the change before the user had approved it.
 - **A changed plan re-opens its gate.** Approval covers the exact artifact the user saw. If a correction, even a casual one from the user, changes what gets built: stop, update the file and its Status, re-present the delta first, and ask again. A question or a wording fix that leaves the result unchanged does not re-open it.
+
+### How a gate looks
+
+Gates share one layout: a title, one fact per line, then a one-line question. Why: a gate written as a paragraph gets approved without being read.
+
+**Nothing the user has to read goes in text before `AskUserQuestion`.** Claude Code shows text written just before a tool call as a one-line paraphrase, so a table or an email put there never reaches the user, and they approve something they did not see. Pick the form by length:
+
+| What has to be read | Form |
+|---|---|
+| Fits in about 20 short lines | **Box.** Everything goes in the `question` of `AskUserQuestion`: the title, one `Name: value` line per fact, any content being approved, a blank line, then the one-line question. Real line breaks and no markdown: the box shows plain text. `header` names the gate in 12 characters or fewer, and each option has a one-line `description` of what happens when it is picked |
+| Longer: a diff, a long message, or claims that need more room | **Reply.** Do not call the tool. End the turn with the bold title, a two-column table with one fact per row, the full content, then the one-line question and its options as a short numbered list. The last message of a turn is shown in full |
+
+Use the reply form whenever `AskUserQuestion` is unavailable. Leave out a fact that does not apply, and add one only when the user needs it to decide.
+
+| Gate | Title | Facts, in order |
+|---|---|---|
+| Gate 0 | Triage: `<task>` | Track, Tier, Diagnose, Modes, Ticket, Routing, Playbook, Stops |
+| approve-diff | Diff: `<task>` | Track, Tier, Diagnose, Routing, Plan, Checks |
+| approve-spec | Spec: `<task>` | Goal, Criteria (how many), Out of scope, Read it |
+| approve-plan | Plan: `<task>` | Cause (when diagnosed), Approach, Touches, Risk, Read it |
+| approve-action | Action: `<system>` | Action, Target, Undo |
+
+approve-close keeps the shorter shape in close-out.md, and the two Project gates show what project-tier.md lists.
+
+A field with a reason holds both: `Standard: 3 files, approach known`. **Read it** is the path to the file. At approve-action the exact content being sent is always shown in full, in whichever form fits it.
+
+<example>
+The `question` of a Gate 0 box:
+
+Triage: refresh expired auth tokens
+
+Track: Build, changes code
+Tier: Standard, 3 files, auth and API
+Diagnose: No, the cause is stated, an expired token
+Ticket: None, create one or skip
+Routing: routing.default.md
+Playbook: standard-tier.md
+Stops: Gate 0, approve-plan, review, approve-close
+
+Approve this triage for the token refresh task?
+</example>
 
 ## Resolved settings
 
@@ -89,7 +130,7 @@ Then read [triage.md](${CLAUDE_SKILL_DIR}/triage.md) and follow it. It sets four
 | Diagnose | yes, no | Build and Ops |
 | Modes | Review, Proof, Diagnose, Design | Check only |
 
-Show the four fields as a compact table like this one, with the routing file loaded (see Step 4), and confirm them at approve-triage (Gate 0). On Fix the triage is a statement, and the one question comes at approve-diff. triage.md also holds the routing examples, the edge cases, the correction log, and the exits between tracks.
+Show the four fields in the Gate 0 table from "How a gate looks", with the routing file loaded (see Step 4), and confirm them at approve-triage (Gate 0). On Fix the triage is a statement, and the one question comes at approve-diff. triage.md also holds the routing examples, the edge cases, the correction log, and the exits between tracks.
 
 ## Step 3: Ticket
 
