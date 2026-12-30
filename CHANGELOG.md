@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. In a side-by-side test both versions found 10 of 10 planted problems. Results are in `plugins/maltar/evals-review/README.md`.
+- **If you call `maltar:code-reviewer` yourself for general bug review,** use `/code-review` instead. A project `routing.md` that names its own reviewer still works, for the requirements part.
+
+### Added
+
+- `skills/work/review.md`, one review step for every tier and the Check track. When `/code-review` is turned off or missing, the run says so and sends the bug review to a general agent.
+- `skills/work/scripts/review-range.sh`. Reviews run before the commit, and `/code-review` skips uncommitted and new files when it is given a base branch. The script makes one range that covers them.
+- `evals-review/`, 12 diffs with known answers and a script to run them.
+
+### Removed
+
+- `skills/work/parallel-review.md`, the four-reviewer fan-out. Large or risky changes now use `/code-review` at `high`.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed

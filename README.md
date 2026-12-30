@@ -40,7 +40,7 @@ When a bug is reported and its cause is not yet proven, Build and Ops run a diag
 3. ⛔ Approve the plan. On Full, approve the spec first, then the design.
 4. Build on a feature branch, test-first where the change can be tested.
 5. Run the tests, lint and build. A change a user would see in a mobile app also runs on a device or emulator.
-6. A separate reviewer agent reviews the diff.
+6. Claude Code's `/code-review` looks for bugs, and a separate agent checks the diff against what you asked for.
 7. Open a draft pull request with a `## Proof` section.
 8. ⛔ Close-out.
 

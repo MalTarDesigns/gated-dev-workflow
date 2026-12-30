@@ -59,7 +59,7 @@ Set up once: choose a short kebab-case `<slug>` for the task and use `<project-r
 
 10. **Design critique, for visual work.** Once the UI renders, run the `maltar:design-critique` skill against the real screenshots before the code review. It audits what shipped rather than what was intended, and it catches the failure the other gates structurally cannot: correct code, green tests, clean review, and a result that still looks templated. Fix what it finds one named flaw at a time rather than rebuilding, then re-verify. If the audit concludes the visual direction itself is wrong rather than its execution, that is a `design.md` change and it re-opens the approve-plan gate.
 
-11. **Adversarial review.** Delegate to the `maltar:code-reviewer` agent with the diff and the acceptance criteria. For a large diff, a security-sensitive change, or anything touching several subsystems, read [parallel-review.md](parallel-review.md) and run that fan-out instead. Address correctness and requirement-gap findings. On such findings, return to implement, fix, and re-verify, within the same 2-round cap before stopping to report.
+11. **Adversarial review.** Read [review.md](review.md) and run it with the acceptance criteria from `spec.md`, quoted with their `AC-` IDs. On confirmed bugs or requirement gaps, return to implement, fix, and re-verify, within the same 2-round cap before stopping to report.
 
 12. **Gate, pre-commit verify.** Confirm tests, lint, and build are green before committing. This is workflow discipline the run holds itself to, not a hook or an approval prompt. When no code changed since the last green run in step 9, that run counts. Don't run the checks again.
 
@@ -67,7 +67,7 @@ Set up once: choose a short kebab-case `<slug>` for the task and use `<project-r
 
     Run `git diff`.
 
-    Mechanical fixes (an attribute, a class, a copy tweak, a one-line guard) are covered by the checks above. Anything that rewrote logic, redrew a component, or touched a **shared** file goes back to `maltar:code-reviewer`, scoped to the fixes alone rather than the whole branch. The earlier pass still stands for everything the fixes did not touch.
+    Mechanical fixes (an attribute, a class, a copy tweak, a one-line guard) are covered by the checks above. Anything that rewrote logic, redrew a component, or touched a **shared** file is reviewed again, the fixes alone rather than the whole branch, per "After the fixes" in [review.md](review.md). The earlier pass still stands for everything the fixes did not touch.
 
     A green build proves the fix compiles, not that it is correct or that it left every other caller intact.
 
