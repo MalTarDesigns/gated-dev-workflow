@@ -14,7 +14,7 @@ At triage, state the triage in one line and do not ask. The question comes once 
 
 4. **Review only when the diff changes logic.** If the diff changes behavior (a condition, a value code depends on, a call, a guard), send it to `maltar:code-reviewer`, scoped to the change, before asking the user. Text, copy, comments, docs, and plain config values do not need a reviewer. Fix any correctness finding and re-check.
 
-5. **Gate, approve-diff (carries Gate 0).** This is the run's one question. In the reply, show:
+5. **Gate, approve-diff (carries Gate 0).** This is the run's one question. Lay it out per "How a gate looks" in [SKILL.md](SKILL.md), with the diff under the table. Show:
 
    - the triage fields from [triage.md](triage.md) with a reason each (track Build, tier Fix, diagnose no) and the routing file loaded
    - a one-line plan: what the edit does and why

@@ -45,6 +45,40 @@ Also held on every run: tests, lint and build are green before `maltar:git-ship`
 - **Approval is an answer that picks an approve option.** Any other answer, including free text about something else in the question, leaves the gate open: ask again before editing any file. Why: a run asked Gate 0, approve-plan and the ticket choice together, read a ticket-only answer as approval, and built the change before the user had approved it.
 - **A changed plan re-opens its gate.** Approval covers the exact artifact the user saw. If a correction, even a casual one from the user, changes what gets built: stop, update the file and its Status, re-present the delta first, and ask again. A question or a wording fix that leaves the result unchanged does not re-open it.
 
+### How a gate looks
+
+Gates share one layout, in two parts. Why: a gate written as a paragraph gets approved without being read.
+
+**1. The reply** carries the facts: a bold title naming the gate and the task, then a two-column table with one fact per row. Keep a cell to one line. Leave out a row that does not apply, and add one only for a fact the user needs to decide.
+
+| Gate | Title | Rows, in order |
+|---|---|---|
+| Gate 0 | Triage: `<task>` | Track, Tier, Diagnose, Modes, Ticket, Routing, Playbook, Stops |
+| approve-diff | Diff: `<task>` | Track, Tier, Diagnose, Routing, Plan, Checks |
+| approve-spec | Spec: `<task>` | Goal, Criteria (how many), Out of scope, Read it |
+| approve-plan | Plan: `<task>` | Cause (when diagnosed), Approach, Touches, Risk, Read it |
+| approve-action | Action: `<system>` | Action, Target, Undo |
+
+approve-close keeps the shorter shape in close-out.md, and the two Project gates show what project-tier.md lists.
+
+A field with a reason holds both: `Standard: 3 files, approach known`. **Read it** is the path to the file. Anything longer than a line goes under the table on its own: the diff, the numbered claims, and at approve-action the exact content being sent, in full.
+
+<example>
+**Triage: refresh expired auth tokens**
+
+| | |
+|---|---|
+| Track | Build: changes code |
+| Tier | Standard: 3 files, auth and API |
+| Diagnose | No: the cause is stated, an expired token |
+| Ticket | None: create one, or skip |
+| Routing | `routing.default.md` |
+| Playbook | `standard-tier.md` |
+| Stops | Gate 0, approve-plan, review, approve-close |
+</example>
+
+**2. The question** goes in `AskUserQuestion`, and never repeats the table. The dialog can cover the reply and shows no markdown, so it has to make sense alone: a `question` of one line that names the task and what is being approved, a `header` naming the gate in 12 characters or fewer, and for each option a one-line `description` of what happens when it is picked. Where the tool is unavailable, end the reply with that one-line question and its options as a short list.
+
 ## Resolved settings
 
 Claude Code fills these values in this file only. Supporting files refer back here, so use these values wherever they say "from Resolved settings".
@@ -89,7 +123,7 @@ Then read [triage.md](${CLAUDE_SKILL_DIR}/triage.md) and follow it. It sets four
 | Diagnose | yes, no | Build and Ops |
 | Modes | Review, Proof, Diagnose, Design | Check only |
 
-Show the four fields as a compact table like this one, with the routing file loaded (see Step 4), and confirm them at approve-triage (Gate 0). On Fix the triage is a statement, and the one question comes at approve-diff. triage.md also holds the routing examples, the edge cases, the correction log, and the exits between tracks.
+Show the four fields in the Gate 0 table from "How a gate looks", with the routing file loaded (see Step 4), and confirm them at approve-triage (Gate 0). On Fix the triage is a statement, and the one question comes at approve-diff. triage.md also holds the routing examples, the edge cases, the correction log, and the exits between tracks.
 
 ## Step 3: Ticket
 

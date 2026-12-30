@@ -26,7 +26,7 @@ The shape to hold on to: **everything before the gate is free, everything after 
 
    **Find the real cause before proposing the fix.** Why: a reported symptom often differs from the underlying state, and acting on the report can destroy something that was still valid, such as replacing a record that was still valid and only needed to be sent again. Read the record itself, then choose the action that fixes the cause.
 
-3. **Gate before acting (approve-action).** Present, in the reply:
+3. **Gate before acting (approve-action).** Present, in the reply, laid out per "How a gate looks" in [SKILL.md](SKILL.md):
 
    - the exact action, in plain words ("send this reply", "void record X and issue a replacement", "refund $240 to this customer")
    - the exact target: recipient address, account id, record id, channel. Full identifiers, not descriptions, because a wrong target is the expensive failure and it is invisible in a summary

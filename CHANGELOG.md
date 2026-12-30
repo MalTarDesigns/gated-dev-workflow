@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Every gate has one layout: a title, a two-column table with one fact per row, then a one-line question. The playbooks said what a gate shows but not how, so it came out as one block of text, often inside the question box.
+
+### Added
+
+- `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed

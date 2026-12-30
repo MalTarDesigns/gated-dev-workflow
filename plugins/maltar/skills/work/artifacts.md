@@ -41,15 +41,7 @@ The point is not that the detail is unwanted. It is that a terminal is where you
 
 **Link the plan at its gate.** Every approve-plan gate names the file path it is asking about, so what the user approves is a document they can open, not a wall of text scrolling past in a reply. The inline small plans above are the one exception: there is no file, so the reply itself is the artifact.
 
-A gate presentation has a fixed shape, **5 lines at most**:
-
-```
-<the decision, in one line>
-Touches: <the files, or a count>
-Plan: <path>
-```
-
-then the `AskUserQuestion`. What is being approved is the file, so the reply's job is to say what it decided and where to read it, not to reproduce it. This cap is on the presentation only: a re-presented plan after a correction still leads with the delta, per [SKILL.md](SKILL.md), and the delta is what earns any extra lines.
+The presentation follows "How a gate looks" in [SKILL.md](SKILL.md): a title, one table, then the `AskUserQuestion`. What is being approved is the file, so the reply's job is to say what it decided and where to read it, not to reproduce it. A re-presented plan after a correction still leads with the delta, per [SKILL.md](SKILL.md), and the delta is what earns any extra lines.
 
 An artifact edited after its gate passed re-opens that gate, per the rule in [SKILL.md](SKILL.md). That applies to `plan.md` exactly as it does to `spec.md` and `design.md`. Re-write the file, re-present it with the delta called out, and wait for fresh approval.
 
