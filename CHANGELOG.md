@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
+- `scripts/test-confirm-outbound.sh`, 93 cases, run in CI.
+
+### Changed
+
+- **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed
