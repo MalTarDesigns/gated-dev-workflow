@@ -24,7 +24,7 @@ Use a subagent when it gives you something the main session cannot get by doing 
 
 - **Exploration.** `maltar:code-explorer` maps unfamiliar code (entry points with `file:line`, data flow, patterns, the files to read next) and keeps the file dumps out of the main context. Several explorers can run at once, one per area.
 - **Design on Full.** `maltar:code-architect` turns the spec and the exploration map into one concrete approach.
-- **Independent review.** `maltar:code-reviewer` reads the diff without the author's assumptions. That independence is the point, so the reviewer gets the diff and the criteria, not your conclusions.
+- **Independent review.** The built-in `/code-review` looks for bugs and `maltar:code-reviewer` checks the criteria, per [review.md](review.md). Neither carries the author's assumptions. That independence is the point, so they get the diff and the criteria, not your conclusions.
 - **Parallel, independent tasks on Full.** See below.
 - **Read-only investigation that shards**, such as the investigation step on the Ops track.
 
@@ -48,7 +48,7 @@ A subagent's reply lands in the main context in full, and the main session's sty
 
 Ask for plain English in the return and in anything the agent writes. Quote the criteria the agent works against rather than pointing at a file, since a referenced file may be read only in part.
 
-The cap is on the write-up, not on thoroughness. Do not tell a reviewer to be selective about what it finds; per [parallel-review.md](parallel-review.md), it reports everything and the main session decides what to act on.
+The cap is on the write-up, not on thoroughness. Do not tell a reviewer to be selective about what it finds; per [review.md](review.md), it reports everything and the main session decides what to act on.
 
 ## Quality gate
 

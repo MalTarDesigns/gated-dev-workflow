@@ -8,7 +8,7 @@ Implementation defaults to the main session on every tier. The specialist rows a
 |---|---|
 | Mapping how code works before a plan or design (Standard when the area is unfamiliar, Full) | `maltar:code-explorer` |
 | Architecture and implementation design (Full) | `maltar:code-architect` |
-| Independent review of a diff (Fix when logic changes, Standard, Full) | `maltar:code-reviewer` |
+| Independent review of a diff against its requirements (Standard, Full, Check). Bugs go to the built-in `/code-review`, per `review.md` | `maltar:code-reviewer` |
 | Parallel task on Full: backend APIs, database, auth, server logic, payment integration code | `maltar:backend-developer` |
 | Parallel task on Full: frontend components, state, routing, styling, responsive work | `maltar:frontend-developer` |
 | Parallel task on Full: tests and coverage for code that already exists | `maltar:qa-engineer` |

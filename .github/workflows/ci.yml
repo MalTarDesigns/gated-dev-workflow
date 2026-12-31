@@ -48,6 +48,9 @@ jobs:
       - name: Validate marketplace
         run: claude plugin validate .
 
+      - name: Mod tests
+        run: claude plugin test plugins/maltar
+
       - name: Syntax check shell scripts
         run: git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
 
@@ -62,6 +65,12 @@ jobs:
 
       - name: Proof type check tests
         run: bash scripts/test-post-proof.sh
+
+      - name: Review range tests
+        run: bash scripts/test-review-range.sh
+
+      - name: Outbound write prompt tests
+        run: bash scripts/test-confirm-outbound.sh
 
       - name: Shellcheck
         run: |
@@ -140,6 +149,14 @@ jobs:
       - name: Proof type check tests
         if: always()
         run: bash scripts/test-post-proof.sh
+
+      - name: Review range tests
+        if: always()
+        run: bash scripts/test-review-range.sh
+
+      - name: Outbound write prompt tests
+        if: always()
+        run: bash scripts/test-confirm-outbound.sh
 
   evals:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'

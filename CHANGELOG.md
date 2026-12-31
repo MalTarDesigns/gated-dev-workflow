@@ -8,11 +8,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- CI runs the hook, init, report and proof tests on macOS and Windows as well as Linux.
+- CI runs all the test scripts on macOS and Windows as well as Linux.
 - A Windows section in the README, and tests for both hooks and the report.
+- Next-steps band: a Status row and up to three next actions above the prompt after each reply, run by pressing 1, 2 or 3. It is off by default. The new `next_steps` setting turns it on.
+  - It sends the last 2,000 characters of your request and the last 6,000 of the reply to Haiku through your own account, which costs one small model call per reply.
+  - It is built not to offer approval of a gate, such as a plan or a diff.
+  - It needs Claude Code v2.1.287 or later. The rest of the plugin still works from v2.1.271.
+- CI runs the band's tests with `claude plugin test`.
+- `skills/work/review.md`, one review step for every tier and the Check track. When `/code-review` is turned off or missing, the run says so and sends the bug review to a general agent.
+- `skills/work/scripts/review-range.sh`. Reviews run before the commit, and `/code-review` skips uncommitted and new files when it is given a base branch. The script makes one range that covers them.
+- `evals-review/`, 12 diffs with known answers and a script to run them.
+- `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
+- Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
+- `scripts/test-confirm-outbound.sh`, 93 cases, run in CI.
+
+### Changed
+
+- Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. Side-by-side results are in `plugins/maltar/evals-review/README.md`.
+- **If you call `maltar:code-reviewer` yourself for general bug review,** use `/code-review` instead. A project `routing.md` that names its own reviewer still works, for the requirements part.
+- Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
+- **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
+
+### Removed
+
+- `skills/work/parallel-review.md`, the four-reviewer fan-out. Large or risky changes now use `/code-review` at `high`.
 
 ### Fixed
 
+- Gates put what you approve where you can see it. Claude Code shortens text written just before a question box to a one-line paraphrase, so the triage, plan, diff or message to be sent could be missing from the screen when you were asked to approve it.
 - `/maltar:init` and `/maltar:report` work on Windows when `python3` is only the Microsoft Store placeholder. They now run each candidate (`python3`, `py -3`, `python`) and use the first one that works.
 - The safety guard understands Windows paths. Before, `cd C:/repo && git commit` and `git -C C:/repo commit` got through on `main`, and so did `rm -rf` on a home folder written as `C:/Users/<name>` or on the root of a drive.
 - The safety guard checks every line of a multi-line command on Windows. `jq` and Python end lines with `\r\n` there, so before, a blocked command got through when another line followed it.
