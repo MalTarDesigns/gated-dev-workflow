@@ -8,17 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- CI runs all the test scripts on macOS and Windows as well as Linux, and a pull request can merge only when all three pass.
+- `scripts/test-portable.sh` fails when a change would break another system: Windows line endings, options only GNU tools have, bash 4 syntax, a direct `python3` call, a hook that covers Bash but not PowerShell, or a test script CI does not run everywhere.
+- A Windows section in the README, and tests for both hooks and the report.
 - Next-steps band: a Status row and up to three next actions above the prompt after each reply, run by pressing 1, 2 or 3. It is off by default. The new `next_steps` setting turns it on.
   - It sends the last 2,000 characters of your request and the last 6,000 of the reply to Haiku through your own account, which costs one small model call per reply.
   - It is built not to offer approval of a gate, such as a plan or a diff.
   - It needs Claude Code v2.1.287 or later. The rest of the plugin still works from v2.1.271.
+- The evals run in their own workflow, `evals.yml`, so starting them by hand cannot skip the check that `main` requires.
 - CI runs the band's tests with `claude plugin test`.
 - `skills/work/review.md`, one review step for every tier and the Check track. When `/code-review` is turned off or missing, the run says so and sends the bug review to a general agent.
 - `skills/work/scripts/review-range.sh`. Reviews run before the commit, and `/code-review` skips uncommitted and new files when it is given a base branch. The script makes one range that covers them.
 - `evals-review/`, 12 diffs with known answers and a script to run them.
 - `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
 - Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
-- `scripts/test-confirm-outbound.sh`, 93 cases, run in CI.
+- `scripts/test-confirm-outbound.sh`, run in CI.
 
 ### Changed
 
@@ -34,6 +38,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Gates put what you approve where you can see it. Claude Code shortens text written just before a question box to a one-line paraphrase, so the triage, plan, diff or message to be sent could be missing from the screen when you were asked to approve it.
+- `/maltar:init` and `/maltar:report` work on Windows when `python3` is only the Microsoft Store placeholder. They now run each candidate (`python3`, `py -3`, `python`) and use the first one that works.
+- The safety guard understands Windows paths. Before, `cd C:/repo && git commit` and `git -C C:/repo commit` got through on `main`, and so did `rm -rf` on a home folder written as `C:/Users/<name>` or on the root of a drive.
+- The safety guard checks every line of a multi-line command on Windows. `jq` and Python end lines with `\r\n` there, so before, a blocked command got through when another line followed it.
+- **On every system:** where the guard reads commands with Python, because `jq` is not installed, a `json.py` in the project folder no longer runs in its place. That file could switch the guard off.
+- **The safety guard and the outbound prompt cover Claude Code's PowerShell tool.** Before, both saw only the Bash tool. On Windows, Claude sends most commands to PowerShell, so a commit on `main` or a `gh pr merge` there went through unchecked. Both now read PowerShell's own names and syntax, such as `Remove-Item`, `Set-Location`, `Invoke-RestMethod` and the backtick.
+- The outbound prompt knows `gh.exe`, `curl.exe`, `GH` and a quoted `C:\` path to them on Windows.
+- `scripts/test-confirm-outbound.sh` no longer needs `jq`.
+- The guard knows `git.exe`, `rm.exe` and names in capitals, such as `GIT`, on Windows. Before, each of them got past every rule.
+- **On every system:** a `git commit` on `main` no longer gets through on the line after a comment that ends in a backslash, or after an escaped backslash (`\\`).
+- **On every system:** the guard follows a branch switch when the same folder is written with and without a slash at the end.
+- The guard checks long commands faster on Windows: about 1 second for 500 lines, down from about 21.
+- The guard blocks when it stops for a reason of its own, such as a program that cannot start. Before, Claude Code read that as permission, so a commit on `main` got through when `git` failed to start.
+- The guard blocks a command it cannot read. Before, Python on Windows failed on some characters, such as an escaped emoji, and the command was let through.
+- Files that Git for Windows checked out with `\r\n` line endings no longer show as `differs` in the init plan.
+- Init no longer picks up Windows line endings from `jq` or Python, and the repository checks out with `\n` line endings on every system.
 
 ## [0.7.1] - 2026-12-09
 

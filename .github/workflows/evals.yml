@@ -1,0 +1,94 @@
+name: evals
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Model for the agent under test. Pinned by alias so a default-model
+      # change is not mistaken for a plugin regression. Change it here only.
+      MALTAR_EVAL_MODEL: sonnet
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether to run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          run=true
+          if [ "$HAS_API_KEY" != "true" ]; then
+            echo "ANTHROPIC_API_KEY is not set, evals skipped"
+            run=false
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            if git diff --name-only "origin/${BASE_REF}...HEAD" \
+              | grep -qE '^plugins/maltar/(skills/work|evals)/'; then
+              echo "work skill or evals changed, evals will run"
+            else
+              echo "No change under skills/work or evals, evals skipped"
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - name: Install Claude Code
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run eval suite
+        if: steps.gate.outputs.run == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude --version
+          set +e
+          # One arm only, for cost. The paid no-plugin comparison is run by
+          # hand with --ablation with-without, see plugins/maltar/evals/README.md.
+          # --scaffold and the Write/Edit grant are what the outcome cases test against.
+          claude plugin eval plugins/maltar \
+            --trust-plugin \
+            --scaffold \
+            --allow-tools Write Edit \
+            --ablation none \
+            --runs 3 \
+            --threshold 0.66 \
+            --model "$MALTAR_EVAL_MODEL" \
+            --no-publish \
+            --max-cost-usd 15 \
+            --json results.json \
+            > eval-output.log 2>&1
+          status=$?
+          set -e
+          tail -n 40 eval-output.log
+          if [ "$status" -ne 0 ] && grep -q 'plugin eval is currently unavailable' eval-output.log; then
+            echo "::notice::claude plugin eval is unavailable server-side, evals skipped"
+            exit 0
+          fi
+          exit "$status"
+
+      - name: Upload results
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-results
+          path: results.json
+          if-no-files-found: ignore

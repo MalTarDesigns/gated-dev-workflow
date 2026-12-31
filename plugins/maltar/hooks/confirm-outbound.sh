@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ask the user before a call that writes to something outside this machine: a comment, an email,
-# a payment, a record. PreToolUse hook on Bash and MCP tools.
+# a payment, a record. PreToolUse hook on Bash, PowerShell
+# and MCP tools.
 #
 # It returns permissionDecision "ask", so Claude Code shows its own prompt. This is the floor under
 # the approve-action gate, which the model could skip. It never returns "allow". A problem with the
@@ -45,12 +46,18 @@ listed() {
 
 tail="Approve only if you have already seen exactly what it sends and to whom."
 
-if [[ "$tool" == "Bash" ]]; then
+if [[ "$tool" == Bash || "$tool" == PowerShell ]]; then
   cmd=$(field tool_input.command)
   [[ -n "$cmd" ]] || exit 0
   # Most commands mention none of these, so skip the parser for them.
-  case "$cmd" in *gh*|*curl*|*wget*) ;; *) exit 0 ;; esac
-  what=$(printf '%s\n' "$cmd" | LC_ALL=C awk -f "$lib/outbound.awk" 2>/dev/null) \
+  case "$cmd" in
+    *[gG][hH]*|*[cC][uU][rR][lL]*|*[wW][gG][eE][tT]*) ;;
+    *[iI][rR][mM]*|*[iI][wW][rR]*|*[iI][nN][vV][oO][kK][eE]-*|*[sS][eE][nN][dD]-*) ;;
+    *) exit 0 ;;
+  esac
+  ps=0; [[ "$tool" == PowerShell ]] && ps=1
+  win=0; case "${OSTYPE:-}" in msys*|cygwin*) win=1 ;; esac
+  what=$(printf '%s\n' "$cmd" | LC_ALL=C awk -v ps="$ps" -v win="$win" -f "$lib/outbound.awk" 2>/dev/null) \
     || ask "$broken: the command could not be read."
   [[ -n "$what" ]] && ask "MalTar: this writes to something outside your machine: $what. $tail"
   exit 0

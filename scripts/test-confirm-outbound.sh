@@ -9,17 +9,22 @@ hook="$root/plugins/maltar/hooks/confirm-outbound.sh"
 t=$(mktemp -d "${TMPDIR:-/tmp}/maltar-test.XXXXXX")
 trap 'rm -rf "$t"' EXIT
 fails=0 count=0
+# The hook's own JSON reader, so the tests need no jq.
+# shellcheck source=../plugins/maltar/hooks/lib/platform.sh
+. "$root/plugins/maltar/hooks/lib/platform.sh"
 unset CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_OPTION_CONFIRM_OUTBOUND CLAUDE_PLUGIN_OPTION_OUTBOUND_SKIP CLAUDE_PLUGIN_OPTION_OUTBOUND_ALWAYS_ASK
 
 verdict() { # payload -> ask, pass, or the raw output
   local out
   out=$(printf '%s' "$1" | bash "${HOOK:-$hook}") || { echo "exit $?"; return; }
   if [[ -z $out ]]; then echo pass
-  elif [[ $(jq -r '.hookSpecificOutput.permissionDecision' <<<"$out" 2>/dev/null) == ask ]]; then echo ask
+  elif [[ $(hook_json_get hookSpecificOutput.permissionDecision <<<"$out") == ask ]]; then echo ask
   else echo "bad output: $out"; fi
 }
-bash_call() { jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}'; }
-mcp_call() { jq -nc --arg n "$1" '{tool_name:$n,tool_input:{to:"a \"b\"\nc"}}'; }
+json() { printf '%s\n' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'; }
+bash_call() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$(json "$1")"; }
+ps_call() { printf '{"tool_name":"PowerShell","tool_input":{"command":"%s"}}' "$(json "$1")"; }
+mcp_call() { printf '{"tool_name":"%s","tool_input":{"to":"a \\"b\\"\\nc"}}' "$1"; }
 expect() { # wanted label payload
   local got
   count=$((count + 1))
@@ -101,6 +106,73 @@ grep -rn "curl -d" docs
 git push -u origin feat/x
 CASES
 expect pass "write named only inside a heredoc body" "$(bash_call $'cat > notes.md <<EOF\ngh issue close 3\nEOF')"
+
+# PowerShell writes
+while IFS= read -r c; do expect ask "PowerShell: $c" "$(ps_call "$c")"; done <<'CASES'
+gh pr merge 12 --squash
+GH.exe issue close 3
+& gh pr merge 12
+$r = gh issue create --title x --body y
+$r=gh issue close 3
+if ($?) { gh issue close 3 }
+try{gh issue close 3}catch{}
+1..3 | ForEach-Object { gh issue close $_ }
+cd C:\work\; gh pr merge 1
+Write-Output "it`"s"; gh pr merge 1
+<# it's #> gh pr merge 1
+gh api repos/{owner}/{repo}/issues -f title=x
+Invoke-RestMethod -Uri https://api.example.com -Method Post -Body $b
+irm https://api.example.com -me post
+invoke-webrequest -Method:DELETE https://api.example.com/1
+irm -Uri ("$base/x") -Method Post
+$r = irm -Method Patch -Uri $url
+(iwr https://api.example.com -Method Put).StatusCode
+curl https://api.example.com -Method POST -Body 'a=1'
+curl.exe -d a=1 https://api.example.com
+irm @params
+Invoke-Expression "gh pr merge 1"
+pwsh -NoProfile -Command "gh pr merge 1"
+bash -c "gh pr merge 1"
+cmd /c "gh pr merge 1"
+Start-Process gh -ArgumentList 'pr','merge','1'
+Send-MailMessage -To a -Subject b
+Invoke-RestMethod -Uri https://api.example.com/a -Headers @{A='1'; B='2'} -Method Post -Body $b
+irm https://api.example.com -Headers @{ A = "Bearer $(Get-T)"; B = (Get-U) } -Method Post
+if($?){gh pr merge 1}
+foreach($n in 1..3){gh issue close $n}
+$sb={gh pr merge 1}; & $sb
+CASES
+expect ask "PowerShell: a write after a table with a comment" "$(ps_call $'$h = @{\n  # user\'s token }\n  A = "1"\n}\ngh pr merge 1')"
+expect ask "PowerShell: a comment between two headers" "$(ps_call $'irm https://api.example.com -Headers @{\n  A="1" # don\'t cache\n  B="2"\n} -Method Post')"
+expect ask "PowerShell: headers on separate lines" "$(ps_call $'irm -Uri https://api.example.com -Headers @{\n  A = "1"\n  B = "2"\n} -Method Post')"
+expect ask "PowerShell: a call continued with a backtick" "$(ps_call $'irm https://api.example.com `\n  -Method Post')"
+expect ask "PowerShell: a write after a here-string with an apostrophe" "$(ps_call $'$b = @\'\ndon\'t\n\'@\ngh pr comment 1 --body $b')"
+expect ask "PowerShell called from Bash" "$(bash_call "powershell.exe -Command \"irm https://api.example.com -Method Post\"")"
+
+# PowerShell reads and local work
+while IFS= read -r c; do expect pass "PowerShell: $c" "$(ps_call "$c")"; done <<'CASES'
+Get-ChildItem -Recurse
+gh pr view 12 --json body
+$prs = gh pr list --json number | ConvertFrom-Json
+gh api repos/{owner}/{repo}/issues
+irm https://api.example.com
+Invoke-WebRequest -Uri https://api.example.com -OutFile C:\tmp\x.zip -UseBasicParsing
+curl https://api.example.com -OutFile x -TimeoutSec 5
+irm -Uri http://localhost:3000/api -Method Post -Body $b
+iwr https://api.example.com -Method Head
+irm https://api.example.com -Headers @{A='1'; B='2'}
+irm -Headers @{A='1'; B='2'} http://localhost:3000 -Method Post
+$h = @{A='1'; B='gh pr merge 1'}
+Write-Output 'gh issue close 3'
+git commit -m "docs: explain gh pr merge and irm -Method Post"
+# gh pr merge 1
+CASES
+expect pass "PowerShell: a write named only inside a here-string" "$(ps_call $'$b = @"\ngh issue close 3\n"@\nWrite-Output $b')"
+if [[ ${OSTYPE:-} == msys* ]]; then
+  for c in "gh.exe pr merge 1" "GH pr merge 1" "curl.exe -d a https://api.example.com" '"C:\Program Files\GitHub CLI\gh.exe" pr merge 1'; do
+    expect ask "Windows: $c" "$(bash_call "$c")"
+  done
+fi
 
 # MCP tools
 for n in mcp__gmail__send_message mcp__slack__slack_send_message mcp__wiki__wiki-create-pages \

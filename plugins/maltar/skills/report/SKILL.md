@@ -1,7 +1,7 @@
 ---
 name: report
 description: Summarise maltar's own run records, how many /maltar:work runs there were by track and tier, their outcomes, how often a gate re-opened, and which runs missed a fixed stop. Use when the user runs "/maltar:report", asks "how has maltar been doing", "show the run records", "did any runs skip a gate", or wants numbers on the workflow for a team or a write-up.
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.py *)
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.sh" *)
 ---
 
 # maltar report
@@ -14,7 +14,7 @@ Run records: `${user_config.run_records}` (an unfilled placeholder means the def
 1. Run the script with the data folder above written as its concrete path. It is not an environment variable in the Bash tool, so a `$VAR` form expands to nothing. Add `--since YYYY-MM-DD` when the user names a period.
 
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.py "<data-folder>" [--since YYYY-MM-DD]
+   bash "${CLAUDE_PLUGIN_ROOT}/skills/report/scripts/report.sh" "<data-folder>" [--since YYYY-MM-DD]
    ```
 
 2. Show the output as it is. Then add one line on what stands out, such as a track whose runs often miss a stop. If nothing stands out, say so. Do not restate the tables.

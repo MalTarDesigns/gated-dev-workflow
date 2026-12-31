@@ -3,12 +3,24 @@
 #
 # Splits the command the way a shell would: quotes, $( ), backticks, subshells, comments and
 # here-documents. Why: a plain split on ";" and "&" cuts a quoted URL such as "https://x/?a=1&b=2"
-# in two, and the write after it is missed. Plain POSIX awk, so it runs on macOS too.
+# in two, and the write after it is missed.
+#
+# Set ps=1 for a PowerShell command, which escapes with a backtick, has here-strings instead of
+# here-documents and "{ }" blocks, and its own web commands. Set win=1 on Windows, where GH and
+# gh.exe are both gh.
+#
+# Plain POSIX awk, so it runs on macOS too.
 
 { text = text $0 "\n" }
 END { scan(text, 0) }
 
-function base(w) { sub(/^.*\//, "", w); return w }
+function base(w) {
+  if (ps || win) { gsub(/\\/, "/", w); w = tolower(w) }
+  sub(/\.exe$/, "", w)  # on every system, because WSL runs .exe programs too
+  sub(/^.*\//, "", w); return w
+}
+function queue(s, m) { Q[++nq] = s "\n"; QM[nq] = m }
+function rest(i, m,   s) { for (s = ""; i <= m; i++) s = s " " T[i]; return s }
 function clean(s) { gsub(/[^ -~]/, " ", s); return substr(s, 1, 120) }
 function found(s) { print clean(s); done = 1; exit }
 
@@ -21,15 +33,53 @@ function call(d,   i, m) {
   for (i = 1; i <= m; i++) T[i] = W[d, i]
   check(m)
 }
-function open(k) { depth++; kind[depth] = k; n[depth] = 0; cur[depth] = ""; has[depth] = 0; quote[depth] = "" }
+function open(k) { depth++; kind[depth] = k; n[depth] = 0; cur[depth] = ""; has[depth] = 0; quote[depth] = ""; brace[depth] = 0 }
 
 function scan(s, level,   i, len, c, two, q, j, tag, strip, nh, line, e, k) {
   depth = 0; open("top"); len = length(s); nh = 0
   for (i = 1; i <= len; i++) {
     c = substr(s, i, 1); two = substr(s, i, 2); q = quote[depth]
     if (q == "'") { if (c == "'") quote[depth] = ""; else cur[depth] = cur[depth] c; continue }
-    if (c == "\\") {
+    if (ps) {
+      if (c == "`") {
+        i++; c = substr(s, i, 1)
+        if (c != "\n") { cur[depth] = cur[depth] c; has[depth] = 1 }
+        continue
+      }
+      # Here-string: everything up to a line that starts with the closing quote.
+      if (q == "" && (two == "@'" || two == "@\"") && substr(s, i + 2, 1) == "\n") {
+        e = index(substr(s, i + 2), "\n" substr(two, 2, 1) "@"); if (!e) e = len
+        cur[depth] = cur[depth] substr(s, i + 3, e - 2); has[depth] = 1; i += e + 3; continue
+      }
+      if (q == "" && two == "<#") {
+        word(depth); e = index(substr(s, i + 2), "#>"); i = e ? i + 2 + e : len; continue
+      }
+      # A brace inside a word (repos/{owner}, ${x}) or a table (@{ a = 1; b = 2 }) is text, and
+      # so is everything up to its end. Any other brace is a block.
+      if (q == "" && c == "{") {
+        if (brace[depth] || (has[depth] && cur[depth] ~ /[$@]$|\//)) brace[depth]++
+        else { call(depth); if (done) return; continue }
+      }
+      if (q == "" && c == "}") {
+        if (brace[depth]) brace[depth]--
+        else { call(depth); if (done) return; continue }
+      }
+      # A comment in a table can hold a quote or a brace, so skip it.
+      if (q == "" && brace[depth] && c == "#" && cur[depth] ~ /[ {]$/) {
+        while (i < len && substr(s, i + 1, 1) != "\n") i++
+        continue
+      }
+      if (q == "" && brace[depth] && c ~ /[ \t\n;&|<>]/) { cur[depth] = cur[depth] " "; continue }
+      # ( ) inside a call is one of its arguments, so the call goes on after it.
+      if (q == "" && c == "(") {
+        if (!brace[depth]) word(depth)
+        has[depth] = 1; cur[depth] = cur[depth] "$SUB"; open("("); continue
+      }
+    }
+    if (!ps && c == "\\") {
       i++; c = substr(s, i, 1)
+      # Inside double quotes the shell keeps a backslash that has nothing to escape.
+      if (q == "\"" && c !~ /[$`"\\\n]/) cur[depth] = cur[depth] "\\"
       if (c != "\n") { cur[depth] = cur[depth] c; has[depth] = 1 }
       continue
     }
@@ -43,10 +93,10 @@ function scan(s, level,   i, len, c, two, q, j, tag, strip, nh, line, e, k) {
     if (c == "\"") { quote[depth] = (q == "\"") ? "" : "\""; has[depth] = 1; continue }
     if (q == "\"") { cur[depth] = cur[depth] c; continue }
     if (c == "'") { quote[depth] = "'"; has[depth] = 1; continue }
-    if (two == "$'") { quote[depth] = "$"; has[depth] = 1; i++; continue }
+    if (!ps && two == "$'") { quote[depth] = "$"; has[depth] = 1; i++; continue }
     if (c == "#" && !has[depth]) { while (i < len && substr(s, i + 1, 1) != "\n") i++; continue }
-    if (substr(s, i, 3) == "<<<") { word(depth); i += 2; continue }
-    if (two == "<<") {
+    if (!ps && substr(s, i, 3) == "<<<") { word(depth); i += 2; continue }
+    if (!ps && two == "<<") {
       word(depth); i += 2; strip = 0
       if (substr(s, i, 1) == "-") { strip = 1; i++ }
       while (substr(s, i, 1) ~ /[ \t]/) i++
@@ -76,13 +126,22 @@ function scan(s, level,   i, len, c, two, q, j, tag, strip, nh, line, e, k) {
     cur[depth] = cur[depth] c; has[depth] = 1
   }
   while (depth > 0) { call(depth); if (done) return; depth-- }
-  # Commands quoted inside "bash -c" or eval, up to three levels down.
-  while (level < 3 && nq > 0) { j = Q[nq--]; scan(j, level + 1); if (done) return }
+  # Commands quoted inside "bash -c", eval or "powershell -Command", up to three levels down.
+  while (level < 3 && nq > 0) { j = Q[nq]; ps = QM[nq--]; scan(j, level + 1); if (done) return }
 }
 
-function check(m,   i, w, j, s) {
+function check(m,   i, w, j, s, t) {
   i = 1
   while (i <= m && (T[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || T[i] ~ /^(if|then|elif|else|do|while|until|!|\{)$/)) i++
+  if (ps) {
+    if (tolower(T[i]) == "return" || T[i] == ".") i++
+    # "$x = call", with or without the spaces.
+    if (T[i] ~ /^(\[[^]]*\])?\$[A-Za-z_][A-Za-z0-9_:.]*[+]?(=|$)/) {
+      t = T[i]
+      if (t !~ /=/ && T[i + 1] ~ /^[+]?=/) t = T[++i]
+      if (t ~ /=/) { sub(/^[^=]*=/, "", t); if (t == "") i++; else T[i] = t }
+    }
+  }
   if (i > m) return
   if (base(T[i]) ~ /^(sudo|env|command|time|exec|nohup|nice|xargs|timeout|stdbuf|caffeinate)$/) {
     for (i++; i <= m; i++) if (base(T[i]) ~ /^(gh|curl|wget|bash|sh|zsh|dash|eval)$/) break
@@ -90,10 +149,58 @@ function check(m,   i, w, j, s) {
   }
   w = base(T[i])
   if (w == "gh") gh(i + 1, m)
-  else if (w == "curl" || w == "wget") http(w, i + 1, m)
-  else if (w == "eval") { s = ""; for (j = i + 1; j <= m; j++) s = s " " T[j]; Q[++nq] = s "\n" }
+  else if (w == "curl" || w == "wget") {
+    # Windows PowerShell runs these two names as Invoke-WebRequest.
+    if (ps && tolower(T[i]) == w && webstyle(i + 1, m)) web(w, i + 1, m)
+    else http(w, i + 1, m)
+  }
+  else if (ps && w ~ /^(irm|iwr|invoke-restmethod|invoke-webrequest)$/) web(w, i + 1, m)
+  else if (ps && w == "send-mailmessage") found("Send-MailMessage")
+  else if (ps && w ~ /^(start-process|saps|start)$/) {
+    s = ""
+    for (j = i + 1; j <= m; j++) if (tolower(T[j]) !~ /^-(filepath|argumentlist|args|wait|nonewwindow|passthru)$/) s = s " " T[j]
+    gsub(/,/, " ", s); queue(s, 1)
+  }
+  else if (ps && w ~ /^(iex|invoke-expression)$/) queue(rest(i + 1, m), 1)
+  else if (w == "eval") queue(rest(i + 1, m), 0)
+  else if (w == "powershell" || w == "pwsh") {
+    for (j = i + 1; j <= m; j++) if (tolower(T[j]) ~ /^-c[a-z]*$/) { queue(rest(j + 1, m), 1); return }
+    for (j = i + 1; j <= m; j++) if (T[j] !~ /^-/) { queue(rest(j, m), 1); return }
+  }
+  else if (w == "cmd") {
+    for (j = i + 1; j < m; j++) if (T[j] ~ /^\/\/?[cCkK]$/) { queue(rest(j + 1, m), 1); return }
+  }
   else if (w ~ /^(bash|sh|zsh|dash)$/)
-    for (j = i + 1; j < m; j++) if (T[j] ~ /^-[a-z]*c$/) { Q[++nq] = T[j + 1] "\n"; break }
+    for (j = i + 1; j < m; j++) if (T[j] ~ /^-[a-z]*c$/) { queue(T[j + 1], 0); break }
+}
+
+# True when curl or wget is called with Invoke-WebRequest's parameters.
+function webstyle(i, m) {
+  for (; i <= m; i++)
+    if (tolower(T[i]) ~ /^(-(method|body|uri|infile|outfile|form|headers|contenttype|usebasicparsing|timeoutsec|websession|credential)(:.*)?|@[a-z_].*)$/) return 1
+  return 0
+}
+
+# Invoke-RestMethod and Invoke-WebRequest. Without -Method they send a GET, body or not.
+function web(tool, i, m,   t, o, v, method, first) {
+  method = ""; first = ""
+  for (; i <= m; i++) {
+    t = T[i]
+    # Parameters kept in a variable cannot be read here, so they count as a write.
+    if (t ~ /^@[A-Za-z_]/) { found(tool " with parameters in " t); return }
+    if (t ~ /^-[A-Za-z]/) {
+      o = tolower(t); v = ""
+      if (o ~ /:/) { v = t; sub(/^[^:]*:/, "", v); sub(/:.*$/, "", o) }
+      else if (o !~ /^-(usebasicparsing|usedefaultcredentials|verbose|debug|disable.*|skip.*|passthru|allow.*|resume|preserve.*)$/ && T[i + 1] !~ /^-/) v = T[++i]
+      if (o ~ /^-(me[a-z]*|cu[a-z]*)$/) method = toupper(v)
+      else if (o ~ /^-(u|ur|uri)$/) first = v
+      continue
+    }
+    if (first == "") first = t
+  }
+  if (method == "" || method ~ /^(GET|HEAD|OPTIONS|DEFAULT)$/ || (first != "" && islocal(first))) return
+  sub(/\?.*$/, "", first); sub(/\/\/[^\/@]*@/, "//", first)
+  found(tool " " method " " first)
 }
 
 function gh(i, m,   a, b, repo, args, k) {

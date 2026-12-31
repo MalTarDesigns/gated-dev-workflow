@@ -1,0 +1,3 @@
+# Scripts must keep \n line endings on Windows too: bash in WSL cannot run \r\n ones,
+# and init copies its templates into projects.
+* text=auto eol=lf

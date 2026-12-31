@@ -9,8 +9,10 @@
 # Why: on Windows `command -v python3` succeeds but finds the Microsoft Store
 # stub, which prints "Python was not found" and exits without running anything.
 # Discovery therefore runs a real program and checks the exit code, never just
-# looks for the binary. -E ignores PYTHONHOME/PYTHONPATH, which some launchers
-# (AppImages) leak into the environment and point at a stdlib that is gone.
+# looks for the binary. -I ignores PYTHONHOME/PYTHONPATH, which some launchers
+# (AppImages) leak into the environment and point at a stdlib that is gone. It also
+# keeps the current folder off the import path: with only -E, a json.py in the
+# project was run in place of the real module, and could switch the guard off.
 _HOOK_PARSER=""
 _HOOK_PARSER_PROBED=""
 
@@ -23,14 +25,18 @@ _hook_find_parser() {
   if command -v jq >/dev/null 2>&1 && printf '{}' | jq -e . >/dev/null 2>&1; then
     _HOOK_PARSER="jq"; return 0
   fi
-  if /usr/bin/python3 -E -c 'pass' >/dev/null 2>&1; then
-    _HOOK_PARSER="/usr/bin/python3 -E"; return 0
+  if /usr/bin/python3 -I -c 'pass' >/dev/null 2>&1; then
+    _HOOK_PARSER="/usr/bin/python3 -I"; return 0
   fi
-  if command -v python3 >/dev/null 2>&1 && python3 -E -c 'pass' >/dev/null 2>&1; then
-    _HOOK_PARSER="python3 -E"; return 0
+  if command -v python3 >/dev/null 2>&1 && python3 -I -c 'pass' >/dev/null 2>&1; then  # portable: this is the probe
+    _HOOK_PARSER="python3 -I"; return 0
   fi
-  if command -v py >/dev/null 2>&1 && py -3 -E -c 'pass' >/dev/null 2>&1; then
-    _HOOK_PARSER="py -3 -E"; return 0
+  if command -v py >/dev/null 2>&1 && py -3 -I -c 'pass' >/dev/null 2>&1; then
+    _HOOK_PARSER="py -3 -I"; return 0
+  fi
+  # Plain "python" can still be Python 2, so check the version.
+  if command -v python >/dev/null 2>&1 && python -I -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then
+    _HOOK_PARSER="python -I"; return 0
   fi
   # Present wherever Claude Code itself runs, so this is the backstop that
   # makes "no parser at all" a genuinely exceptional state.
@@ -49,6 +55,10 @@ hook_have_parser() { _hook_find_parser; }
 # Reads JSON on stdin, prints the value at <path>, empty string if absent.
 # <path> is a top-level key ("message") or dotted ("tool_input.command").
 # Exits nonzero only when no parser exists at all.
+#
+# Why \r is removed: on Windows, jq and Python end lines with \r\n. In a command of
+# several lines, each word before a line break then ended in \r, matched none of the
+# guard's rules, and was let through.
 hook_json_get() {
   local path="$1"
   _hook_find_parser || return 1
@@ -73,7 +83,7 @@ hook_json_get() {
       ' 2>/dev/null || true
       ;;
     *)
-      HOOK_JSON_PATH="$path" $_HOOK_PARSER -c '
+      HOOK_JSON_PATH="$path" $_HOOK_PARSER -X utf8 -c '
 import json, os, sys
 try:
     v = json.load(sys.stdin)
@@ -82,10 +92,12 @@ try:
             break
         v = v.get(k) if isinstance(v, dict) else None
     if v is not None:
-        sys.stdout.write(str(v))
+        # Bytes, because Windows cannot print every character in its own encoding, and
+        # a failed print would read as an empty command.
+        sys.stdout.buffer.write(str(v).encode("utf-8", "backslashreplace"))
 except Exception:
     pass
 ' 2>/dev/null || true
       ;;
-  esac
+  esac | LC_ALL=C tr -d '\r'
 }
