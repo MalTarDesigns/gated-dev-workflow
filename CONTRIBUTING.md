@@ -26,6 +26,7 @@ bash scripts/test-hooks.sh
 bash scripts/test-report.sh
 bash scripts/test-post-proof.sh
 bash scripts/test-review-range.sh
+bash scripts/test-cleanup.sh
 bash scripts/test-confirm-outbound.sh
 ```
 

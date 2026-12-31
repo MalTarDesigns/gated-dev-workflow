@@ -110,6 +110,7 @@ A rule marked *(summary)* came from a part of the page that was cut off and summ
 How MalTar applies the rules where they conflict or leave a choice.
 
 - **`work` and `git-ship` stay model-invocable**, despite S7's side-effect rule. The evals call `work` through the Skill tool ("Using maltar's work skill…"), and `work` hands off to `git-ship` through the Skill tool. `disable-model-invocation` would block both. Their own gates protect them: `work` confirms triage, and `git-ship` asks how far to ship.
+- **`cleanup` stays model-invocable.** `work` calls it through the Skill tool at close-out. Its dry run and its one question protect it, and remote deletes are left out of its `allowed-tools`, so Claude Code asks for them too.
 - **`plugin.json` has no `version`.** Claude Code then uses the git commit as the version, so every merge reaches users on update. A fixed version hides new commits: "Users get a new copy only when the plugin's computed version differs" (code.claude.com/docs/en/plugins/host-marketplace). `claude plugin validate --strict` warns about the missing field, and CI accepts that one warning only. Release numbers live in the CHANGELOG and git tags.
 - **`init` is user-only** (`disable-model-invocation: true`). It writes project files, and no skill calls it.
 - **Gates use `AskUserQuestion`**, never plain-text questions. Headless runs end at their first gate.

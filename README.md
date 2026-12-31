@@ -235,6 +235,10 @@ To turn it on, run `/plugin configure maltar@maltar-designs` and set `next_steps
 
 `/maltar:report` summarises the run records: runs by track and tier, their outcomes, how often a gate re-opened, and which runs missed one of their track's fixed stops. It needs Python 3. Add a date, as in `/maltar:report since 2026-11-01`, to cover a period. A run that ended before close-out writes no record, so it is not counted.
 
+## Cleanup after a merge
+
+`/maltar:cleanup` removes worktrees and local branches whose PRs have merged, and moves their `tmp/` proof files to `tmp/pr-proof/<branch>/` first. A branch goes only on a proven merge: on GitHub with `gh` signed in, a PR merged into the base whose head commit is the branch's commit; on any other host, a normal or squash merge of a pushed branch that plain git can see. Anything with uncommitted, unpushed or unmerged work is kept, with the reason. It shows a dry run, asks once, and then removes only the branches it showed, and deletes remote branches only if you pick that. `/maltar:work` runs it at close-out.
+
 ## Privacy
 
 Run records are a local log in the plugin's data folder and never leave your machine. Set `run_records` to `false` to turn the log off. The plugin has no telemetry of its own. The [next-steps band](#next-steps-band) is off by default. When you turn it on, it sends the end of your request and of each reply to Anthropic's Haiku model through your account. The ticket and pull request steps write to GitHub through `gh`, which is their job, and Claude Code itself works as usual with your account.

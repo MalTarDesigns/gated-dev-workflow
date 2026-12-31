@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `maltar:cleanup` removes worktrees and local branches left after PRs merge (#10). One script decides, `skills/cleanup/scripts/cleanup.sh`, dry run by default. A branch goes only on a proven merge: a GitHub PR merged into the base with the same head commit, or on any host a pushed branch with a normal merge or a squash merge found with `git cherry` and confirmed file by file. Uncommitted changes, extra commits, open PRs, locked worktrees and the current worktree are kept, worktrees are never force-removed, and `tmp/` proof moves to `tmp/pr-proof/<branch>/` first. Remote branches are deleted only when picked at its one question. Why: one client's bug fixes left 11 worktrees and 19 local branches across three repos, all for merged PRs.
+- `maltar:work` runs `maltar:cleanup` at close-out, and its docs point to Claude Code's built-in worktrees and `.worktreeinclude`.
+- `scripts/test-cleanup.sh`, run in CI on Linux, macOS and Windows.
 - CI runs all the test scripts on macOS and Windows as well as Linux, and a pull request can merge only when all three pass.
 - `scripts/test-portable.sh` fails when a change would break another system: Windows line endings, options only GNU tools have, bash 4 syntax, a direct `python3` call, a hook that covers Bash but not PowerShell, or a test script CI does not run everywhere.
 - A Windows section in the README, and tests for both hooks and the report.

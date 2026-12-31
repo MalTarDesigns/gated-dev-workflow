@@ -88,6 +88,9 @@ jobs:
       - name: Review range tests
         run: bash scripts/test-review-range.sh
 
+      - name: Cleanup tests
+        run: bash scripts/test-cleanup.sh
+
       - name: Outbound write prompt tests
         run: bash scripts/test-confirm-outbound.sh
 
@@ -175,6 +178,10 @@ jobs:
       - name: Review range tests
         if: always()
         run: bash scripts/test-review-range.sh
+
+      - name: Cleanup tests
+        if: always()
+        run: bash scripts/test-cleanup.sh
 
       - name: Outbound write prompt tests
         if: always()
