@@ -184,9 +184,9 @@ command_word() {
   word="${word%.exe}"
   [[ -n "$powershell" ]] || return 0
   case "$word" in
-    remove-item|*/remove-item|ri|del|erase|rd|rmdir) word=rm ;;
-    set-location|*/set-location|push-location|*/push-location|sl|chdir) word=cd ;;
-    invoke-expression|*/invoke-expression|iex) word=eval ;;
+    remove-item|*/remove-item|ri|del|erase|rd|rmdir) word="rm" ;;
+    set-location|*/set-location|push-location|*/push-location|sl|chdir) word="cd" ;;
+    invoke-expression|*/invoke-expression|iex) word="eval" ;;
   esac
 }
 

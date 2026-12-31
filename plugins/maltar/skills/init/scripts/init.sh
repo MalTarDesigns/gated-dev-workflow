@@ -106,6 +106,7 @@ json_lines() {
         local list f q='(.devDependencies // {}) + (.dependencies // {}) | .[$p] | strings | "\(input_filename)\t\(.)"'
         list=$(cat); [ -n "$list" ] || return 0
         # One jq for all files. It stops at the first broken file, so then go one by one.
+        # shellcheck disable=SC2033  # xargs is meant to run jq itself, not the function
         tr '\n' '\0' <<<"$list" | xargs -0 jq -r --arg p "$2" "$q" 2>/dev/null >"$WORK/deps" ||
           while IFS= read -r f; do jq -r --arg p "$2" "$q" "$f" 2>/dev/null || true; done <<<"$list" >"$WORK/deps"
         LC_ALL=C tr -d '\r' <"$WORK/deps" ;;  # xargs runs jq itself, not the function above
