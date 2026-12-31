@@ -38,7 +38,7 @@ For a feature or bugfix across a few files where the approach is mostly known. O
 
 8. **Design critique, for visual work.** Once the change renders, run the `maltar:design-critique` skill on the real screenshots before the code review. Scope it to the surface you touched rather than auditing the whole app. Fix one named flaw at a time and re-verify. This is the one check that looks at the page instead of the diff, so it catches a result that is correct and still looks templated.
 
-9. **Review.** Delegate to the `maltar:code-reviewer` agent with the diff and the plan. If the change turned out larger than Standard implies, or touches auth, payments, or user data, read [parallel-review.md](parallel-review.md) and run that fan-out instead. Address correctness and requirement-gap findings; note or defer the rest. (Same reviewer as the Full tier, kept consistent across the workflow.) On correctness or requirement-gap findings, return to implement, fix, and re-verify, within the same 2-round cap before stopping to report.
+9. **Review.** Read [review.md](review.md) and run it: `/code-review` for bugs and `maltar:code-reviewer` for the plan's criteria, together. On confirmed bugs or requirement gaps, return to implement, fix, and re-verify, within the same 2-round cap before stopping to report. Note or defer the rest.
 
 10. **Re-review what the fixes changed.** Findings from steps 8 and 9 produce new code, and that code has never been reviewed. Before committing, look at what changed since the review passed:
 
@@ -46,7 +46,7 @@ For a feature or bugfix across a few files where the approach is mostly known. O
 
     If the fixes were mechanical (a class name, an attribute, a copy tweak, a one-line guard), re-running step 7 is enough. Say so and move on.
 
-    If any fix rewrote logic, redrew a component, or touched a **shared** file that other callers depend on, send that diff back to `maltar:code-reviewer` scoped to the fixes alone. Do not re-review the whole branch, the earlier pass still stands for everything the fixes did not touch.
+    If any fix rewrote logic, redrew a component, or touched a **shared** file that other callers depend on, review the fixes alone, per "After the fixes" in [review.md](review.md). Do not re-review the whole branch, the earlier pass still stands for everything the fixes did not touch.
 
     A green build says the fix compiles, not that it is correct or that it left every other caller intact.
 

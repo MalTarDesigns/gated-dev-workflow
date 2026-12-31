@@ -57,6 +57,9 @@ jobs:
       - name: Proof type check tests
         run: bash scripts/test-post-proof.sh
 
+      - name: Review range tests
+        run: bash scripts/test-review-range.sh
+
       - name: Outbound write prompt tests
         run: bash scripts/test-confirm-outbound.sh
 

@@ -8,14 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `skills/work/review.md`, one review step for every tier and the Check track. When `/code-review` is turned off or missing, the run says so and sends the bug review to a general agent.
+- `skills/work/scripts/review-range.sh`. Reviews run before the commit, and `/code-review` skips uncommitted and new files when it is given a base branch. The script makes one range that covers them.
+- `evals-review/`, 12 diffs with known answers and a script to run them.
 - `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
 - Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
 - `scripts/test-confirm-outbound.sh`, 93 cases, run in CI.
 
 ### Changed
 
+- Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. Side-by-side results are in `plugins/maltar/evals-review/README.md`.
+- **If you call `maltar:code-reviewer` yourself for general bug review,** use `/code-review` instead. A project `routing.md` that names its own reviewer still works, for the requirements part.
 - Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
 - **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
+
+### Removed
+
+- `skills/work/parallel-review.md`, the four-reviewer fan-out. Large or risky changes now use `/code-review` at `high`.
 
 ### Fixed
 

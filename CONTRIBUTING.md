@@ -21,6 +21,7 @@ The other checks:
 claude plugin validate plugins/maltar
 bash scripts/scrub.sh
 bash scripts/test-init.sh
+bash scripts/test-review-range.sh
 bash scripts/test-confirm-outbound.sh
 ```
 
