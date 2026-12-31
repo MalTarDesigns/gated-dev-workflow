@@ -1,7 +1,7 @@
 ---
 name: work
 description: Gated delivery workflow for any development task, from a typo to a multi-phase project. Triages the task into a track (Build changes code, Check reads and runs code, Ops acts on a live system) and a size, confirms that at a gate, then runs only as much process as the task needs, ending in a reviewed draft PR with proof, a report, or a verified action. Use only when invoked as "/maltar:work", "/maltar:work <task>", or when the user asks to use maltar's work skill.
-allowed-tools: Agent, Skill, TodoWrite, AskUserQuestion, Read, Write, Bash(git *), Bash(gh *), Bash(mkdir *), Bash(printf *), ExitPlanMode
+allowed-tools: Agent, Skill, TodoWrite, AskUserQuestion, Read, Write, Bash(git *), Bash(gh *), Bash(mkdir *), Bash(printf *), Bash(${CLAUDE_PLUGIN_ROOT}/skills/work/scripts/*), ExitPlanMode
 ---
 
 # work
@@ -156,7 +156,7 @@ Each track has fixed stops. Gate 0 lists them, and a run that reaches close-out 
 | Track | Stops, in order |
 |---|---|
 | Fix | approve-diff, approve-close |
-| Standard | Gate 0, approve-plan, review by `maltar:code-reviewer`, approve-close |
+| Standard | Gate 0, approve-plan, review per [review.md](${CLAUDE_SKILL_DIR}/review.md), approve-close |
 | Full | Gate 0, approve-spec, approve-plan, review, approve-close |
 | Project | Gate 0, approve-backlog, approve-start, then the story's own stops |
 | Check | Gate 0, approve-close |

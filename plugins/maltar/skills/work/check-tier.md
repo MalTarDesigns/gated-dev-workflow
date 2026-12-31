@@ -16,12 +16,12 @@ Triage lists the modes in Step D of [triage.md](triage.md). Run every mode liste
 
 | Mode | Runs | Report section |
 |---|---|---|
-| Review | `maltar:code-reviewer` on the diff | Findings, each with a confidence score |
+| Review | The review step in [review.md](review.md) | Findings, each with a severity and whether you confirmed it |
 | Proof | The claims, evidence and verdict steps below | A verdict per claim and the proof behind it |
 | Diagnose | `maltar:diagnose` | The cause, and the failing check as a patch |
 | Design | Explore, then write a plan | The plan |
 
-When Review and Proof both run, the reviewer runs once and its return feeds both sections.
+When Review and Proof both run, the review runs once and feeds both sections.
 
 ## Before Gate 0: pin the scope
 
@@ -31,7 +31,7 @@ With Proof, also extract the claims now (Proof step 1), because Gate 0 shows the
 
 ## Review
 
-Delegate to the `maltar:code-reviewer` agent with the diff and the pinned refs. It reports every finding with a severity and a 0 to 100 confidence, and leaves filtering to the caller. For a large, cross-subsystem, or security-sensitive diff, read [parallel-review.md](parallel-review.md) and run that fan-out instead. The report section lists the findings with their confidence, highest first, and says which ones you confirmed by opening the cited code.
+Read [review.md](review.md) and run it on the pinned refs. Include the requirements part when the request, the PR or its ticket states what the change is for. The report section lists the findings by severity, highest first, and marks each as confirmed, unproven or rejected.
 
 ## Proof
 
@@ -45,7 +45,7 @@ Delegate to the `maltar:code-reviewer` agent with the diff and the pinned refs. 
 
 2. **Fan out static evidence, in parallel.** Launch these concurrently in a single message, not one after another:
 
-   - **Review.** The `maltar:code-reviewer` agent on the diff, as in the Review mode. Reuse its return when Review also runs.
+   - **Review.** The review step on the diff, as in the Review mode. Reuse its return when Review also runs.
    - **Completeness.** A `maltar:code-explorer` agent asking the question the author cannot ask themselves: is the set of sites they changed the *complete* set? "Fixed at all four call sites" is a claim, and a missed fifth site is the single most common way a correct-looking fix still ships the bug.
    - **Contract.** Where the change depends on another system's behavior (an API the client calls, a schema, a consumer downstream), check the dependency against that system's source rather than against the PR author's description of it. Send a `maltar:code-explorer` agent to that system's source (see [delegation.md](delegation.md)), and give it the exact endpoint or symbol.
 
