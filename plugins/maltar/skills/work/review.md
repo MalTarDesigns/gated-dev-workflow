@@ -46,6 +46,8 @@ Review output is a list of claims, not facts. Merge the ones that describe the s
 
 Don't drop a finding because it sounds unlikely or has a low score. The check decides.
 
+**Go straight from the last check to the results.** A message with no tool call ends the turn, so a note such as "now I'm writing up the findings" is the last thing the user gets. In testing, 5 of 36 reviews ended that way and never gave a result. When the checks are done, the next message is the step 4 report itself, or the tool call that starts the fixes.
+
 ## 4. Act and report
 
 Confirmed bugs, security problems, and partial or unmet criteria go back to implement, under the tier's 2-round cap. Low-severity items can be deferred, and the reply says which ones were.

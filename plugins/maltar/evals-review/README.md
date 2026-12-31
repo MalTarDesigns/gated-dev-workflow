@@ -34,6 +34,8 @@ All five misses are the same failure. The reviews ran, then the run ended on a p
 
 The old version did this too in the smaller comparison below, in 3 runs, so it is not unique to the new step. In this comparison only the new version did it.
 
+**Fix, then a partial rerun:** `review.md` now says to go straight from the last check to the results, because a message with no tool call ends the turn. The four cases that failed (`05`, `07`, `08`, `12`) then passed 12 of 12 runs. The other eight have not been rerun with the fix.
+
 ## 2026-12-30: first, smaller comparison
 
 Before changing the review step, both versions ran on Sonnet with Claude Code 2.1.358. **Old** is v0.7.1: `maltar:code-reviewer` for everything, and the four-reviewer fan-out. **New** is `/code-review` for bugs, plus `maltar:code-reviewer` for the requirements only.
