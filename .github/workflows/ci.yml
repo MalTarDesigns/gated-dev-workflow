@@ -91,6 +91,9 @@ jobs:
       - name: Read-only agent tests
         run: bash scripts/test-read-only-agents.sh
 
+      - name: Cleanup tests
+        run: bash scripts/test-cleanup.sh
+
       - name: Outbound write prompt tests
         run: bash scripts/test-confirm-outbound.sh
 
@@ -182,6 +185,10 @@ jobs:
       - name: Read-only agent tests
         if: always()
         run: bash scripts/test-read-only-agents.sh
+
+      - name: Cleanup tests
+        if: always()
+        run: bash scripts/test-cleanup.sh
 
       - name: Outbound write prompt tests
         if: always()

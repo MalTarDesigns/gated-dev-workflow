@@ -52,6 +52,7 @@ Each follow-up is real work with its own owner and, where it leaves the reposito
 | The ticket | The main session, through the ticket adapter (below). Never on a Check run, which makes no ticket writes |
 | Posting a Check report as a PR comment | Opt-in only: the user asked for it, or picks it here. It goes behind approve-action showing the exact comment text, per [check-tier.md](check-tier.md) |
 | Updating the plan, spec, or task files | The main session, these are the run's own record |
+| Worktrees, branches and proof files left by earlier runs whose PRs merged | The main session, through `maltar:cleanup` (below) |
 
 Approval gates are never delegated.
 
@@ -59,6 +60,7 @@ Approval gates are never delegated.
 - Any run that wrote a plan file: set its Status section to `done` and make sure the file reflects what actually shipped, including anything descoped and why. A plan left reading `in progress` after the work is merged misleads the next person to open it, which is the one job the file has.
 - When the request was a list (a client's change list, numbered claims, a checklist), the closing reply goes through it item by item, numbered as in the source: done, changed, or not done with the reason. Any count in the reply must match the source's count.
 - Full tier: leave the whole of `specs/<slug>/` in place, with `spec.md` and `tasks.md` matching reality rather than the original intent.
+- In a git repository, after `maltar:git-ship` and before Step 3, run the `maltar:cleanup` skill with the run's base branch. This run's own branch has an open PR, so it is kept: what goes is left over from earlier runs. When the dry run finds nothing, that is one line and no question.
 
 ## Step 3: Gate, approve-close
 
