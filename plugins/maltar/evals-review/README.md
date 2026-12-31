@@ -17,11 +17,11 @@ Add a second `--arm old=<path to another copy>/plugins/maltar` to compare two ve
 | `07`, `09` | The break with a project rule or the glossary is reported |
 | `11`, `12` | No medium or high finding, because the diff is correct |
 
-## 2026-12-31: full comparison, the new version did not pass
+## 2026-12-31: full comparison, passed after one fix
 
 Sonnet, 3 runs of every case per version. **Old** is `main` after v0.7.1, **new** is the version with `/code-review`. The two copies differed only in the review step.
 
-| | Old | New |
+| | Old | New, before the fix |
 |---|---|---|
 | Planted problems reported (`01` to `10`) | 30 of 30 | 26 of 30 |
 | Correct diffs passed (`11` and `12`) | 6 of 6 | 5 of 6 |
@@ -34,7 +34,8 @@ All five misses are the same failure. The reviews ran, then the run ended on a p
 
 The old version did this too in the smaller comparison below, in 3 runs, so it is not unique to the new step. In this comparison only the new version did it.
 
-**Fix, then a partial rerun:** `review.md` now says to go straight from the last check to the results, because a message with no tool call ends the turn. The four cases that failed (`05`, `07`, `08`, `12`) then passed 12 of 12 runs. The other eight have not been rerun with the fix.
+**Fix, then a partial rerun:** `review.md` now says to go straight from the last check to the results, because a message with no tool call ends the turn. The four cases that failed (`05`, `07`, `08`, `12`) then passed 12 of 12 runs. 
+**Full rerun with the fix:** all 12 cases, 3 runs each, passed 36 of 36: 30 of 30 planted problems, no false alarms, and a verdict every time, at $0.29 and 47s per run. The old version was not rerun, because it had not changed; its 36 of 36 above is the comparison. The new step ties it on these small diffs. It does not beat it.
 
 ## 2026-12-30: first, smaller comparison
 
