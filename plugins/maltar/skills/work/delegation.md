@@ -28,6 +28,8 @@ Use a subagent when it gives you something the main session cannot get by doing 
 - **Parallel, independent tasks on Full.** See below.
 - **Read-only investigation that shards**, such as the investigation step on the Ops track.
 
+The explorer, the architect and `maltar:code-reviewer` have no Bash and no edit tools, so Claude Code itself stops them from changing anything. They cannot run git either: when history or a command's output matters, put it in the brief.
+
 Keep in the main session: approval gates, decisions that need the whole picture, and outward-facing actions after their gate. A stateful session (an emulator, an SSH session, a running server) stays with whoever started it; hand it over only whole, at a step boundary, with a written brief, as the runtime walkthrough in the Check track's Proof mode does.
 
 ## The routing table
