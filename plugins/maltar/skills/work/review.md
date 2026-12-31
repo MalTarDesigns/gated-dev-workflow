@@ -12,11 +12,16 @@ A project whose routing file names its own agent for "Independent review of a di
 "${CLAUDE_PLUGIN_ROOT}/skills/work/scripts/review-range.sh" origin/<base>
 ```
 
-Use the plugin folder from Resolved settings in [SKILL.md](SKILL.md), and the base the work merges into. The script prints a range that covers commits, uncommitted edits and new files, and leaves the branch and the staging area alone.
+Use the plugin folder from Resolved settings in [SKILL.md](SKILL.md), and the base the work merges into. The script leaves the branch and the staging area alone, and prints two lines:
+
+1. The range, which covers commits, uncommitted edits and new files.
+2. The path of a file with the changed-file list and the full diff. `maltar:code-reviewer` has no Bash, so that it cannot edit anything, and it reads this file instead of running git.
 
 Always pass this range. Why: reviews run before the commit. `/code-review` with a plain `<base>...HEAD` range skipped uncommitted and new files in testing, and with no target it compared against the repo's default branch, which is wrong when work merges into `staging` or `develop`.
 
-For someone else's PR or branch that is already pushed, the range is `origin/<base>...origin/<head>`, after `git fetch`.
+For someone else's PR or branch that is already pushed, run `git fetch origin`, then give the script both refs: `origin/<base> origin/<head>`. The files on disk may not match that diff, so the script also makes a folder that does, and prints its path on a third line. Name that folder in the brief.
+
+**Clean up** with the same script, `--clean` and the path from the second line of each run. Do it once every agent you gave a path to has returned and step 3 is done, and before the next test, lint or build run in the project itself. On a pushed head, open the cited code and test a finding inside that folder, because the project's own files may be another version. Why clean up: the folder is a second copy of the project that a test runner can pick up, and the diff can hold a secret from a file nobody meant to keep.
 
 ## 2. Start the reviews together
 
@@ -25,7 +30,7 @@ Start these in a single message, so they run at the same time:
 | Review | When | How |
 |---|---|---|
 | Bugs | Always | The `code-review` skill, args `<level> <range>` |
-| Requirements | Standard, Full, and any Check run with criteria, a spec or a ticket | The `maltar:code-reviewer` agent, briefed with the range and the acceptance criteria, quoted rather than linked |
+| Requirements | Standard, Full, and any Check run with criteria, a spec or a ticket | The `maltar:code-reviewer` agent, briefed with the path of the diff file and the acceptance criteria, quoted rather than linked |
 | Security | The diff changes auth, permissions, payments or secrets, or passes outside input to a query, a shell, a file path or HTML. Handling ordinary records doesn't count | The `security-review` skill, args `<range>` |
 
 Pick the level by size and risk: `low` for a Fix, `medium` for a normal change, and `high` when the diff is large, spans several subsystems, changes a shared file or public interface, or needs the security review.
@@ -56,7 +61,7 @@ The reply carries the counts and one line per high-severity finding. When there 
 
 ## After the fixes
 
-Fixes are code nobody has reviewed. When they changed logic, redrew a component or touched a shared file, review the fixes alone. Give the script the snapshot from the earlier range, which is the part after the `...`:
+Fixes are code nobody has reviewed. When they changed logic, redrew a component or touched a shared file, review the fixes alone. Give the script the snapshot from the earlier range, which is the part after the `...` on its first line:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/skills/work/scripts/review-range.sh" --since <snapshot>

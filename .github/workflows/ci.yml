@@ -88,6 +88,9 @@ jobs:
       - name: Review range tests
         run: bash scripts/test-review-range.sh
 
+      - name: Read-only agent tests
+        run: bash scripts/test-read-only-agents.sh
+
       - name: Cleanup tests
         run: bash scripts/test-cleanup.sh
 
@@ -178,6 +181,10 @@ jobs:
       - name: Review range tests
         if: always()
         run: bash scripts/test-review-range.sh
+
+      - name: Read-only agent tests
+        if: always()
+        run: bash scripts/test-read-only-agents.sh
 
       - name: Cleanup tests
         if: always()

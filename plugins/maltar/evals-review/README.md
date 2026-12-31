@@ -17,6 +17,27 @@ Add a second `--arm old=<path to another copy>/plugins/maltar` to compare two ve
 | `07`, `09` | The break with a project rule or the glossary is reported |
 | `11`, `12` | No medium or high finding, because the diff is correct |
 
+## 2026-12-31: reviewer without Bash, partial run
+
+`maltar:code-reviewer` lost Bash and now reads the diff from the file `review-range.sh` saves. This run asks whether it still catches a missed or misread criterion. Sonnet, Claude Code 2.1.358, on Windows.
+
+| Case | Passed |
+|---|---|
+| `05` missed criterion | 3 of 3 |
+| `06` misread criterion | 2 of 2 |
+| `07` project rule, `09` glossary term | 1 of 1 each |
+| `11`, `12` correct diffs | 1 of 1 each |
+
+All 9 runs opened the diff file, and every finding named a `file:line`. The reviewer used only Read, Grep and Glob. The average was $0.50 and 57s per run.
+
+What this doesn't show:
+
+- **Cases `01` to `04`, `08` and `10` were not run.** They plant bugs for `/code-review`, which this change doesn't touch, and were left out to limit cost.
+- **The runs came before the last changes to `review-range.sh`**, which altered where it saves the diff, and how it cleans up, but not what the diff holds. Its own tests cover those.
+- **The old version was not rerun on Windows**, so the higher cost than in the runs below can't be put down to this change or ruled out.
+- **One more run of `12` was thrown out.** Claude found the installed copy of maltar in the plugin cache and followed that instead of the copy under test. When maltar is also installed, check the transcripts for the `plugins/cache` path before counting a run.
+- `run.py` needs help on Windows: it finds WSL's `bash` first, and can't start `claude.cmd`. These runs used a small wrapper that names both programs in full.
+
 ## 2026-12-31: full comparison, passed after one fix
 
 Sonnet, 3 runs of every case per version. **Old** is `main` after v0.7.1, **new** is the version with `/code-review`. The two copies differed only in the review step.

@@ -26,10 +26,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
 - Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
 - `scripts/test-confirm-outbound.sh`, run in CI.
+- `scripts/test-read-only-agents.sh`, run in CI. It fails when one of the read-only agents is given a tool that can write.
 
 ### Changed
 
 - Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. Side-by-side results are in `plugins/maltar/evals-review/README.md`.
+- **`code-reviewer`, `code-explorer` and `code-architect` can no longer change files.** They were described as never editing code, but had Bash, which can. Their tool lists now leave out Bash and Skill, so Claude Code enforces the rule. The main session saves the diff to a file for the reviewer, and gives the explorer a folder with the right ref. A brief for `code-reviewer` now names that file, not a git range. (#2)
+- `review-range.sh` prints a second line, the path of a file with the changed-file list and the diff, takes an optional pushed head for reviewing someone else's branch, and deletes what a run saved with `--clean <that path>`.
 - **If you call `maltar:code-reviewer` yourself for general bug review,** use `/code-review` instead. A project `routing.md` that names its own reviewer still works, for the requirements part.
 - Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
 - **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
