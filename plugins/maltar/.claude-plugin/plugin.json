@@ -64,6 +64,12 @@
       "description": "Run the project's test command when Claude stops, and report failures",
       "default": false
     },
+    "next_steps": {
+      "type": "boolean",
+      "title": "Next-steps band",
+      "description": "Show a status line and up to three next actions above the prompt after each reply. Sends the end of your request and of the reply to Haiku on your account, one small model call per reply.",
+      "default": false
+    },
     "confirm_outbound": {
       "type": "boolean",
       "title": "Confirm outbound writes",
