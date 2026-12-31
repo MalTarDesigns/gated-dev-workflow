@@ -81,7 +81,7 @@ Then run a task:
 
 ## Safety guard
 
-The plugin adds a PreToolUse hook on Bash. It blocks:
+The plugin adds a PreToolUse hook on Bash and PowerShell. It blocks:
 
 - `rm` with a recursive or force flag aimed at `/` or your home folder
 - force-push to `main`, `master` or your `base_branch`, including `--all`, `--mirror` and a bare force-push from one of those branches

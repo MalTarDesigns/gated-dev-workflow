@@ -10,13 +10,13 @@ t=$(mktemp -d "${TMPDIR:-/tmp}/maltar-test.XXXXXX")
 trap 'rm -rf "$t"' EXIT
 fails=0
 check() { # name expected actual
-  if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected [$2] got [$3]"; fails=$((fails + 1)); fi
+  if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected [$2] got [$3] $(cat "$t/stderr" 2>/dev/null)"; fails=$((fails + 1)); fi
 }
 json() { printf '%s\n' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'; }
 guard() { # command cwd
   local rc=0
-  printf '{"tool_input":{"command":"%s"},"cwd":"%s"}' "$(json "$1")" "$(json "$2")" |
-    bash "$hooks/pretool-guard.sh" >/dev/null 2>&1 || rc=$?
+  printf '{"tool_name":"%s","tool_input":{"command":"%s"},"cwd":"%s"}' "${TOOL:-Bash}" "$(json "$1")" "$(json "$2")" |
+    PATH="${GUARD_PATH:-$PATH}" bash "$hooks/pretool-guard.sh" >/dev/null 2>"$t/stderr" || rc=$?
   case $rc in 0) echo allow ;; 2) echo block ;; *) echo "exit $rc" ;; esac
 }
 repo() { # folder branch
@@ -36,6 +36,56 @@ check "rm -rf on a project folder is allowed" allow "$(guard "rm -rf $t/none/bui
 
 check "a switch is followed with a slash after the folder" allow "$(guard "git switch -c feat/y && git -C $t/main/ commit -m x" "$t/main")"
 check "a switch to main is followed the same way" block "$(guard "git -C $t/feat switch main && cd $t/feat/ && git commit -m x" "$t/none")"
+
+# The PowerShell tool: other names, a backtick to escape, and "\" between folders.
+check "both PreToolUse hooks are registered for PowerShell" 2 \
+  "$(grep -oE '"matcher": *"[^"]*PowerShell[^"]*"' "$hooks/hooks.json" | wc -l | tr -d ' ')"
+TOOL=PowerShell
+while IFS= read -r c; do
+  check "PowerShell: $c is blocked" block "$(guard "${c//MAIN/$t/main}" "$t/none")"
+done <<'CASES'
+cd MAIN; git commit -m x
+Set-Location -Path MAIN; git commit -m x
+sl 'MAIN'; GIT commit -m "x"
+Push-Location MAIN; if ($?) { git commit -m x }
+cd MAIN; try {git commit -m x} catch {}
+cd MAIN; $out = git commit -m x
+cd MAIN; $out=git.exe commit -m x
+cd MAIN; & git commit -m x
+git -C MAIN commit -m x
+cd MAIN; Invoke-Expression "git commit -m x"
+cd MAIN; powershell -NoProfile -Command "git commit -m x"
+git push --force origin main
+git push -f origin HEAD@{1}:main
+Remove-Item -Recurse -Force ~
+Remove-Item $HOME -Recurse -Force
+remove-item -r -fo $env:USERPROFILE
+Remove-Item -Recurse -Force "${env:USERPROFILE}\*"
+Remove-Item -Path:$home -Recurse
+ri -Recurse -Force ~\
+rm -r -fo \
+rmdir -Recurse build,~
+CASES
+bt='`'; nl=$'\n'
+check "PowerShell: a commit split by a backtick is blocked" block "$(guard "git $bt${nl}commit -m x" "$t/main")"
+check "PowerShell: a commit after a comment ending in a backtick is blocked" block "$(guard "# note $bt${nl}git commit -m x" "$t/main")"
+check "PowerShell: a commit after a line ending in a backslash is blocked" block "$(guard "ls sub\\${nl}git commit -m x" "$t/main")"
+check "PowerShell: a commit on main in the session folder is blocked" block "$(guard "git commit -m x" "$t/main")"
+while IFS= read -r c; do
+  check "PowerShell: $c is allowed" allow "$(guard "${c//FEAT/$t/feat}" "$t/main")"
+done <<'CASES'
+Get-ChildItem -Recurse | Select-Object -First 5
+git status; git log -1
+cd FEAT; git commit -m "x"
+git switch -c feat/y; if ($?) { git commit -m x }
+Remove-Item -Recurse -Force .\build
+Remove-Item -Recurse -Force "$HOME\project\build"
+git push -f origin feat/x
+$x = @{ a = 1 }; Write-Output "git commit"
+git stash show stash@{0}
+CASES
+unset TOOL
+check "a commit through powershell -Command in Bash is blocked" block "$(guard "powershell.exe -Command 'git commit -m x'" "$t/main")"
 
 # Every line of a multi-line command is checked, whichever JSON parser reads it.
 nl=$'\n'
@@ -95,6 +145,18 @@ stub broken jq 'case "$*" in *getpath*) exit 1 ;; esac; cat >/dev/null'
 PATH="$t/broken:$path"
 check "a parser that fails on the command blocks it" block "$(guard "ls" "$t/feat")"
 PATH=$path
+# git before 2.22 has no "branch --show-current".
+stub oldgit git "case \"\$*\" in *--show-current*) exit 129 ;; esac; exec '$(command -v git)' \"\$@\""
+check "an older git: a commit on a feature branch is allowed" allow "$(GUARD_PATH="$t/oldgit:$path" guard "git commit -m x" "$t/feat")"
+check "an older git: a commit on main is blocked" block "$(GUARD_PATH="$t/oldgit:$path" guard "git commit -m x" "$t/main")"
+git -C "$t/none" init -q -b main; git -C "$t/none" -c user.name=t -c user.email=t commit -q --allow-empty -m init; git -C "$t/none" checkout -q --detach
+check "a commit with no branch checked out is allowed" allow "$(guard "git commit -m x" "$t/none")"
+rm -rf "$t/none/.git"
+# A helper that cannot start must not read as "nothing found" and let the command through.
+for c in tr sed git; do
+  stub "no$c" "$c" 'exit 127'
+  check "a commit on main is blocked when $c cannot start" block "$(GUARD_PATH="$t/no$c:$path" TOOL=PowerShell guard "git commit -m x" "$t/main")"
+done
 if command -v jq >/dev/null 2>&1; then
   stub crlf jq "'$(command -v jq)' \"\$@\" | tr -d '\\r' | awk '{ printf \"%s\\r\\n\", \$0 }'"
   PATH="$t/crlf:$path"
@@ -136,6 +198,17 @@ case "$(uname -s)" in
       "git.exe push -f origin main" "rm.exe -rf C:/" "RM -rf /" "/usr/bin/rm.exe -rf /"; do
       check "Windows: $c is blocked" block "$(guard "$c" "$main")"
     done
+    TOOL=PowerShell
+    for c in "git -C '$(cygpath -w "$t/main")' commit -m x" "cd $(cygpath -w "$t/main"); git commit -m x" \
+      'Remove-Item -Recurse -Force C:\' 'Remove-Item -LiteralPath "C:\*" -Recurse' 'rd -r D:\' "ri -Force -Recurse $(cygpath -w "$HOME")" \
+      'Remove-Item -Recurse -Force $env:SystemDrive\' 'Remove-Item -Recurse -Force $env:HOMEDRIVE\' 'cmd /c "del /f /s /q C:\*"' 'cmd /c "rd /s /q C:\"' 'Remove-Item -Recurse .\a, C:\'; do
+      check "Windows: PowerShell: $c is blocked" block "$(guard "$c" "$feat")"
+    done
+    for c in 'cmd /c del /f /q notes.txt' 'cmd /c "del /f /s /q build\*.log"'; do
+      check "Windows: PowerShell: $c is allowed" allow "$(guard "$c" "$feat")"
+    done
+    check "Windows: PowerShell: a C:\\ project folder can be removed" allow "$(guard "Remove-Item -Recurse -Force $(cygpath -w "$t/feat")\\build" "$feat")"
+    unset TOOL
     check "Windows: git.exe commit on a feature branch is allowed" allow "$(guard "git.exe commit -m x" "$feat")"
     check "Windows: rm -rf on a C:/ project folder is allowed" allow "$(guard "rm -rf $feat/build" "$feat")"
     ;;

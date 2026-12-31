@@ -87,7 +87,7 @@ Every gate is a question asked with Claude Code's question tool, and the run wai
 - Claude Code v2.1.271 or later (needed for the install settings picker)
 - git
 - GitHub CLI `gh`, signed in (for the ticket step and pull requests)
-- `jq`, `node` or Python 3. The safety hook needs one to read each command, and without one it blocks every Bash command. `/maltar:init` needs `jq` or Python 3, and `/maltar:report` needs Python 3
+- `jq`, `node` or Python 3. The safety hook needs one to read each command, and without one it blocks every Bash and PowerShell command. `/maltar:init` needs `jq` or Python 3, and `/maltar:report` needs Python 3
 - bash (3.2 or later, so the one macOS ships is enough)
 
 It runs on macOS, Linux and Windows. CI tests the hooks and scripts on all three.
@@ -97,6 +97,7 @@ It runs on macOS, Linux and Windows. CI tests the hooks and scripts on all three
 Native Windows works with [Git for Windows](https://git-scm.com/download/win), whose Git Bash runs the hooks and scripts. WSL2 works like Linux.
 
 - Python from python.org is enough. It installs the `py` launcher, and the plugin finds it. The `python3` that Windows itself puts on PATH is only a Microsoft Store placeholder, and the plugin skips it.
+- The safety guard and the outbound prompt cover the PowerShell tool as well as Bash. Both need Git Bash to run.
 - The safety guard reads `C:/`, `C:\` and `/c/` paths, and also blocks `rm -rf` on the root of a drive.
 - Claude Code's sandbox runs on macOS, Linux and WSL2, so native Windows has none.
 - The eval suites and `scripts/scrub.sh` are for working on the plugin itself, on macOS or Linux. `scrub.sh` needs bash 4.4 or later.
@@ -177,7 +178,7 @@ Edit `.claude/maltar/routing.md` to send work to your own agents. The first matc
 
 ## Safety guard
 
-MalTar ships a PreToolUse hook on Bash that blocks:
+MalTar ships a PreToolUse hook on Bash and PowerShell that blocks:
 
 - `rm` with a recursive or force flag aimed at `/`, your home folder or, on Windows, the root of a drive
 - force-push to `main`, `master` or your configured `base_branch`, including `--all`, `--mirror` and a bare force-push from one of those branches
@@ -191,6 +192,7 @@ It is a backstop, not a sandbox. Known limits:
 - A `cd` inside a subshell is still carried forward to later commands.
 - `cd "dir with spaces"` resolves wrongly, so a force-push after it is allowed.
 - `$'...'` quoting is not decoded.
+- In PowerShell, a target that arrives through a pipe (`Get-Item ~ | Remove-Item -Recurse`), an encoded command, and a command or folder kept in a variable are not seen. Neither is a `git commit` that runs through `Start-Process` or a quoted path with spaces, or one after `Pop-Location`.
 - A branch switch inside `bash -c` is not followed, so `bash -c "git switch -c feat/x && git commit"` run from the base branch is blocked, even though it would be safe.
 - `git switch -c feat/x && cd sub && git commit` is blocked, because branch tracking compares folders as text.
 
@@ -204,6 +206,7 @@ A second hook makes Claude Code show its own permission prompt before a call tha
 
 - `gh`: commenting, merging, closing, reopening and reviewing, creating or deleting issues, releases, repos and gists, `workflow run`, secrets and variables, and `gh api` with a write method or fields
 - `curl` and `wget` with a write method or a body, unless the target is `localhost`
+- In PowerShell, `Invoke-RestMethod` and `Invoke-WebRequest` with a write method, and `Send-MailMessage`
 - MCP tools whose name says they write, such as `send`, `create`, `update`, `delete`, `post`, `reply` or `transfer`
 
 Reads pass, and so do `git push`, `gh pr create`, `gh pr edit` and `gh issue edit`, which are ordinary steps of shipping. On an approved action you are asked twice, once at the gate and once here.

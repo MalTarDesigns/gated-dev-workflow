@@ -28,7 +28,7 @@ _hook_find_parser() {
   if /usr/bin/python3 -I -c 'pass' >/dev/null 2>&1; then
     _HOOK_PARSER="/usr/bin/python3 -I"; return 0
   fi
-  if command -v python3 >/dev/null 2>&1 && python3 -I -c 'pass' >/dev/null 2>&1; then
+  if command -v python3 >/dev/null 2>&1 && python3 -I -c 'pass' >/dev/null 2>&1; then  # portable: this is the probe
     _HOOK_PARSER="python3 -I"; return 0
   fi
   if command -v py >/dev/null 2>&1 && py -3 -I -c 'pass' >/dev/null 2>&1; then
