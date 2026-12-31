@@ -17,7 +17,24 @@ Add a second `--arm old=<path to another copy>/plugins/maltar` to compare two ve
 | `07`, `09` | The break with a project rule or the glossary is reported |
 | `11`, `12` | No medium or high finding, because the diff is correct |
 
-## 2026-12-30: own reviewer against the built-in one
+## 2026-12-31: full comparison, the new version did not pass
+
+Sonnet, 3 runs of every case per version. **Old** is `main` after v0.7.1, **new** is the version with `/code-review`. The two copies differed only in the review step.
+
+| | Old | New |
+|---|---|---|
+| Planted problems reported (`01` to `10`) | 30 of 30 | 26 of 30 |
+| Correct diffs passed (`11` and `12`) | 6 of 6 | 5 of 6 |
+| False alarms | 0 | 0 |
+| Runs that ended without a verdict | 0 of 36 | **5 of 36** |
+| Cost per run | $0.42 | $0.28 |
+| Time per run | 40s | 46s |
+
+All five misses are the same failure. The reviews ran, then the run ended on a progress note such as "now I'm writing up the result" and never gave the result. Every new-version run that gave a verdict was right.
+
+The old version did this too in the smaller comparison below, in 3 runs, so it is not unique to the new step. In this comparison only the new version did it.
+
+## 2026-12-30: first, smaller comparison
 
 Before changing the review step, both versions ran on Sonnet with Claude Code 2.1.358. **Old** is v0.7.1: `maltar:code-reviewer` for everything, and the four-reviewer fan-out. **New** is `/code-review` for bugs, plus `maltar:code-reviewer` for the requirements only.
 

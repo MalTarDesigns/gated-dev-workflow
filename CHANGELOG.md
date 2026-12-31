@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. In a side-by-side test both versions found 10 of 10 planted problems. Results are in `plugins/maltar/evals-review/README.md`.
+- Reviews use Claude Code's built-in `/code-review` to look for bugs, with `/security-review` added for sensitive changes. `maltar:code-reviewer` now does only what the built-in one doesn't: it checks the diff against the acceptance criteria, the project's rules, the glossary and the decision records. Side-by-side results are in `plugins/maltar/evals-review/README.md`.
 - **If you call `maltar:code-reviewer` yourself for general bug review,** use `/code-review` instead. A project `routing.md` that names its own reviewer still works, for the requirements part.
 - Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
 - **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
