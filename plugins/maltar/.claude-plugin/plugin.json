@@ -69,6 +69,24 @@
       "title": "Next-steps band",
       "description": "Show a status line and up to three next actions above the prompt after each reply. Sends the end of your request and of the reply to Haiku on your account, one small model call per reply.",
       "default": false
+    },
+    "confirm_outbound": {
+      "type": "boolean",
+      "title": "Confirm outbound writes",
+      "description": "Claude Code asks you before a command or MCP tool writes to something outside your machine, such as a comment, an email or a payment.",
+      "default": true
+    },
+    "outbound_skip": {
+      "type": "string",
+      "title": "Outbound writes to skip",
+      "description": "MCP tool names never asked about, separated by spaces. * matches anything, as in mcp__memory__*",
+      "default": ""
+    },
+    "outbound_always_ask": {
+      "type": "string",
+      "title": "Outbound tools to always ask about",
+      "description": "MCP tool names always asked about, separated by spaces. Wins over the skip list.",
+      "default": ""
     }
   }
 }

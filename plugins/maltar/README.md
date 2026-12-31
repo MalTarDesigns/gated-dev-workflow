@@ -54,6 +54,9 @@ Claude Code asks for these when you install the plugin.
 | `main_stack` | string (`auto`, `react`, `angular`, `vue`, `node`, `python`) | `auto` | Fallback when the repo does not reveal its stack. |
 | `run_records` | boolean | `true` | Append one local line per finished run to the plugin data folder. |
 | `tests_on_stop` | boolean | `false` | When on, runs the project's full test suite each time Claude finishes a turn, and sends Claude back to fix any failure. Off by default because a slow suite slows every turn. |
+| `confirm_outbound` | boolean | `true` | Claude Code asks you before a command or MCP tool writes to something outside your machine. See [Outbound writes](#outbound-writes). |
+| `outbound_skip` | string | empty | MCP tool names never asked about, separated by spaces. `*` matches anything, as in `mcp__memory__*`. |
+| `outbound_always_ask` | string | empty | MCP tool names always asked about, whatever their name says. Wins over `outbound_skip`. |
 | `next_steps` | boolean | `false` | Shows a band above the prompt after each reply: where things stand, and up to three next actions you run by pressing 1, 2 or 3. Off by default because it sends text to a model and costs one small model call per reply. See [Next-steps band](#next-steps-band). |
 
 ## Set up a project
@@ -86,6 +89,22 @@ The plugin adds a PreToolUse hook on Bash. It blocks:
 - `dd` writing to a raw block device
 
 The guard is a backstop, not a sandbox. It reads the command text, so some forms get past it. For example, `$'...'` quoting is not decoded, and a `cd` to a path with spaces is not followed. Hooks run with your user's permissions.
+
+### Outbound writes
+
+A second hook makes Claude Code show its own permission prompt before a call that writes to something outside your machine. The approve-action gate shows you the content first. This prompt is the floor if a run skips that gate. It covers:
+
+- `gh`: commenting, merging, closing, reopening and reviewing, creating or deleting issues, releases, repos and gists, `workflow run`, secrets and variables, and `gh api` with a write method or fields
+- `curl` and `wget` with a write method or a body, unless the target is `localhost`
+- MCP tools whose name says they write, such as `send`, `create`, `update`, `delete`, `post`, `reply` or `transfer`
+
+Reads pass, and so do `git push`, `gh pr create`, `gh pr edit` and `gh issue edit`, which are ordinary steps of shipping. On an approved action you are asked twice, once at the gate and once here.
+
+It asks in every permission mode, `bypassPermissions` included, and even when an allow rule covers the call. **A run with nobody to ask (`claude -p`, CI) is refused instead.** For those, list the MCP tools in `outbound_skip`, or turn `confirm_outbound` off.
+
+It reads names and command text, so some writes get past it: a script or program that calls an API itself, a browser tool, another command-line client, or an MCP tool with an unusual name. Add that last kind to `outbound_always_ask`.
+
+### Sandbox
 
 For real isolation, turn on Claude Code's own sandbox: run `/sandbox`, or set `sandbox.enabled` to `true` in your settings. By default it lets shell commands write only inside the working directory and a temp folder, leaves most reads open, and sends their network traffic through a proxy that allows only the domains you list. It covers shell commands only, not Claude's file tools, MCP servers or hooks, and it runs on macOS, Linux and WSL2. See [Sandboxing](https://code.claude.com/docs/en/sandboxing).
 

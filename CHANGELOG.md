@@ -13,6 +13,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - It is built not to offer approval of a gate, such as a plan or a diff.
   - It needs Claude Code v2.1.287 or later. The rest of the plugin still works from v2.1.271.
 - CI runs the band's tests with `claude plugin test`.
+- `outcome/12-gate0-table`, and a table check on the approve-plan and approve-action cases.
+- Claude Code now asks before a command or MCP tool writes to something outside your machine: a comment, an email, a payment, a record. Until now only the approve-action gate stood in front of these, and the model could skip it. The new hook, `hooks/confirm-outbound.sh`, asks in every permission mode and overrides allow rules. Three settings control it: `confirm_outbound` (on by default), `outbound_skip` and `outbound_always_ask`.
+- `scripts/test-confirm-outbound.sh`, 93 cases, run in CI.
+
+### Changed
+
+- Every gate has one layout: a title, one fact per line, then a one-line question. Short gates put all of it inside the question box. Long ones, such as a diff, use a table in the reply and ask there.
+- **Unattended runs:** with nobody to ask, Claude Code refuses these calls. If you use MalTar in `claude -p` or CI runs that post or send, add the MCP tools to `outbound_skip` or set `confirm_outbound` to `false`.
+
+### Fixed
+
+- Gates put what you approve where you can see it. Claude Code shortens text written just before a question box to a one-line paraphrase, so the triage, plan, diff or message to be sent could be missing from the screen when you were asked to approve it.
 
 ## [0.7.1] - 2026-12-09
 
