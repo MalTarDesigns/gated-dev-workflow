@@ -193,3 +193,37 @@ jobs:
       - name: Outbound write prompt tests
         if: always()
         run: bash scripts/test-confirm-outbound.sh
+
+  # Trial for issue #33, never merged: do the mod tests pass on each system?
+  guard-mod-trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Claude Code
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install Claude Code on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" >> $env:GITHUB_PATH
+
+      - name: Guard mod tests
+        shell: bash
+        run: |
+          claude --version
+          claude plugin test trials/guard-mod

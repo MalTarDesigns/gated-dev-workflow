@@ -1,0 +1,27 @@
+{
+  "name": "guard-mod",
+  "version": "0.0.1",
+  "description": "Trial for issue #33, never merged: two rules of pretool-guard.sh as a mod",
+  "userConfig": {
+    "fault": {
+      "type": "string",
+      "title": "Forced fault",
+      "description": "Breaks the guard on purpose, to see whether the command still runs",
+      "options": ["none", "throw", "hang"],
+      "default": "none"
+    },
+    "fail_closed": {
+      "type": "boolean",
+      "title": "Refuse when the guard fails",
+      "description": "Off removes the .catch handler, to see what happens without it",
+      "default": true
+    },
+    "ask": {
+      "type": "string",
+      "title": "Ask instead of blocking",
+      "description": "check: tool.check answers ask. dialog: tool.call opens a question",
+      "options": ["none", "check", "dialog"],
+      "default": "none"
+    }
+  }
+}
